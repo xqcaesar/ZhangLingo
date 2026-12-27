@@ -1,0 +1,17 @@
+# Personal state, ML models, local handoff notes and fetched data never belong in source control.
+data/*
+!data/places.json
+!data/research_vocab.json
+HANDOFF.md
+__pycache__/
+*.py[cod]
+*.tmp
+*.log
+.venv/
+node_modules/
+tests/node_modules/
+.ruff_cache/
+.pytest_cache/
+.vscode/
+.DS_Store
+Thumbs.db

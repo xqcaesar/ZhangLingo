@@ -1,0 +1,70 @@
+<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="br-fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </linearGradient>
+  </defs>
+  <!-- Sparkles -->
+  <path d="M24 44l3.5 7.5 7.5 3.5-7.5 3.5-3.5 7.5-3.5-7.5-7.5-3.5 7.5-3.5z" fill="#3B82F6"/>
+  <path d="M154 36l3 6.5 6.5 3-6.5 3-3 6.5-3-6.5-6.5-3 6.5-3z" fill="#FFC800"/>
+  <circle cx="154" cy="130" r="5" fill="#FF9600"/>
+  <circle cx="24" cy="124" r="4.5" fill="#38BDF8"/>
+
+  <!-- Bear Feet -->
+  <ellipse cx="68" cy="154" rx="15" ry="8.5" fill="#92400E"/>
+  <ellipse cx="112" cy="154" rx="15" ry="8.5" fill="#92400E"/>
+
+  <!-- Round Bear Ears -->
+  <circle cx="52" cy="48" r="18" fill="#B45309"/>
+  <circle cx="52" cy="48" r="10" fill="#FDE68A"/>
+  <circle cx="128" cy="48" r="18" fill="#B45309"/>
+  <circle cx="128" cy="48" r="10" fill="#FDE68A"/>
+
+  <!-- Bear Chubby Body -->
+  <path d="M44 96c0-20 18-32 46-32s46 12 46 32v18c0 24-18 40-46 40s-46-16-46-40V96z" fill="url(#br-fur)"/>
+  <ellipse cx="90" cy="124" rx="30" ry="24" fill="#FDE68A"/>
+
+  <!-- Bear Head -->
+  <ellipse cx="90" cy="74" rx="44" ry="37" fill="url(#br-fur)"/>
+
+  <!-- Energetic Cobalt-Blue Coach Headband -->
+  <path d="M47 59c14-9 72-9 86 0v11c-14-8-72-8-86 0z" fill="#2563EB"/>
+  <path d="M48 64c14-7 70-7 84 0" fill="none" stroke="#93C5FD" stroke-width="2.5"/>
+  <!-- Headband fluttering tail on right -->
+  <path d="M132 62l15-5-4 10 12 5-16 3z" fill="#2563EB"/>
+
+  <!-- Cozy Cream Snout & Confident Smile -->
+  <ellipse cx="90" cy="87" rx="19" ry="14" fill="#FEF3C7"/>
+  <ellipse cx="90" cy="82" rx="7.5" ry="5.5" fill="#451A03"/>
+  <path d="M82 91c3.5 4.5 12.5 4.5 16 0" fill="none" stroke="#451A03" stroke-width="2.8" stroke-linecap="round"/>
+
+  <!-- Friendly Expressive Eyes -->
+  <circle cx="71" cy="73" r="10" fill="#FFFFFF"/>
+  <circle cx="109" cy="73" r="10" fill="#FFFFFF"/>
+  <circle cx="72.5" cy="73.5" r="5.8" fill="#1E293B"/>
+  <circle cx="110.5" cy="73.5" r="5.8" fill="#1E293B"/>
+  <circle cx="74.5" cy="71" r="2.2" fill="#FFFFFF"/>
+  <circle cx="112.5" cy="71" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="56" cy="83" rx="6" ry="3.5" fill="#FB7185" opacity="0.4"/>
+  <ellipse cx="124" cy="83" rx="6" ry="3.5" fill="#FB7185" opacity="0.4"/>
+
+  <!-- Crisp Checklist Clipboard held in front -->
+  <rect x="60" y="103" width="60" height="50" rx="11" fill="#FFFFFF" stroke="#2563EB" stroke-width="4"/>
+  <rect x="78" y="97" width="24" height="10" rx="5" fill="#FF9600"/>
+  <!-- Row 1 checked -->
+  <circle cx="73" cy="118" r="5.5" fill="#58CC02"/>
+  <path d="M70.5 118l1.8 1.8 3.5-3.6" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="83" y="115.5" width="27" height="4.5" rx="2.25" fill="#94A3B8"/>
+  <!-- Row 2 checked -->
+  <circle cx="73" cy="132" r="5.5" fill="#2563EB"/>
+  <path d="M70.5 132l1.8 1.8 3.5-3.6" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="83" y="129.5" width="22" height="4.5" rx="2.25" fill="#CBD5E1"/>
+  <!-- Row 3 upcoming -->
+  <circle cx="73" cy="144" r="4" fill="#FFC800"/>
+  <rect x="83" y="141.5" width="16" height="4" rx="2" fill="#E2E8F0"/>
+
+  <!-- Bear Arms hugging clipboard -->
+  <ellipse cx="52" cy="124" rx="13" ry="10" transform="rotate(24 52 124)" fill="#92400E"/>
+  <ellipse cx="128" cy="124" rx="13" ry="10" transform="rotate(-24 128 124)" fill="#92400E"/>
+</svg>

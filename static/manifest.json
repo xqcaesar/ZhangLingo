@@ -1,0 +1,26 @@
+{
+  "name": "ZhangLingo",
+  "short_name": "ZhangLingo",
+  "description": "Global Pulse, Research Vocabulary, Tasks & Screen Time",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F8FC",
+  "theme_color": "#008078",
+  "icons": [
+    {
+      "src": "/static/art/png/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/art/png/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/art/mascot-brand.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

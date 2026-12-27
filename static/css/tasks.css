@@ -1,0 +1,838 @@
+/* Planning views share the same calendar colours and form vocabulary. */
+.task-sheet {
+  max-width: 1210px;
+}
+.task-sheet .hero {
+  min-height: 154px;
+}
+.task-sheet .scene {
+  width: min(43%, 480px);
+}
+.task-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 18px;
+  margin-top: 9px;
+}
+.task-stats span {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.task-stats span + span:before {
+  content: '';
+  width: 1px;
+  height: 12px;
+  background: #c8d8ef;
+  margin-right: 12px;
+}
+.task-stats b {
+  font-size: 19px;
+  line-height: 1;
+  color: var(--accent);
+}
+.task-stats span:nth-child(2) b {
+  color: var(--orange);
+}
+.task-stats span:last-child b {
+  color: var(--green);
+}
+#taskQuickForm {
+  padding: 10px 13px 12px 20px;
+  margin: 20px 0 23px;
+  border-radius: 17px;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+#taskQuickForm:focus-within {
+  border-color: #71a1ff;
+  box-shadow:
+    0 0 0 4px #4586ff12,
+    0 2px 1px var(--tint);
+}
+.quick-line {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.task-entry {
+  flex: 1;
+  cursor: text;
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  min-width: 0;
+}
+.task-entry .icon {
+  width: 23px;
+  height: 23px;
+  color: var(--primary);
+  stroke-width: 2.5;
+}
+#taskQuickForm #taskNewTitle {
+  font-size: 15px;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  padding: 4px 0;
+  width: 100%;
+  font-weight: 650;
+}
+.quick-actions {
+  gap: 7px;
+  flex: none;
+}
+.quick-actions .btn.text {
+  font-size: 14px;
+  min-height: 37px;
+  padding: 7px 10px;
+}
+.quick-actions #taskNewDue {
+  color: var(--muted);
+}
+.quick-actions #taskNewDue.has-date {
+  color: var(--accent);
+  background: var(--pale);
+}
+#taskNewKind {
+  background: var(--wash);
+  border: 0;
+  font-size: 14px;
+  min-height: 37px;
+  padding: 6px 10px;
+}
+#addTask {
+  min-width: 83px;
+  margin-left: 4px;
+}
+#taskPreview {
+  margin: 10px 0 -4px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--accent);
+  border-top: 1px solid var(--line);
+  padding: 7px 0 0;
+  font-size: 14px;
+}
+#taskPreview .btn {
+  color: var(--accent);
+}
+.task-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(297px, 25vw, 342px);
+  gap: 24px;
+  align-items: start;
+}
+#taskToolbarWrap {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#taskToolbarWrap .segment {
+  background: #e8eef6;
+}
+#taskToolbarWrap .segment button {
+  min-height: 32px;
+  font-size: 14px;
+  padding: 6px 17px;
+}
+.task-actions {
+  gap: 3px;
+}
+.task-actions .square.on {
+  background: #e0ebff;
+  color: var(--accent);
+}
+#taskSearchBox,
+#dayScope {
+  margin-top: 10px;
+}
+#taskSearchBox .search {
+  flex: 1;
+}
+#taskListWrap {
+  display: grid;
+  gap: 19px;
+  margin-top: 19px;
+}
+#taskListWrap > .blank {
+  background: white;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.task-group {
+  min-width: 0;
+}
+.task-group h2 {
+  margin-bottom: 10px;
+  font-size: 17px;
+}
+.task-group h2 > button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+.task-day {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.task-group h2 .icon {
+  color: var(--muted);
+  transition: transform 0.24s var(--spring);
+}
+.task-group h2 [aria-expanded='false'] .icon {
+  transform: rotate(-90deg);
+}
+.task-group h2:hover button {
+  color: var(--accent);
+}
+.group-overdue h2 {
+  color: var(--red);
+}
+.group-overdue .count {
+  background: #ffe8e7;
+  color: var(--red);
+}
+.group-overdue .surface {
+  border-color: #f6d4d4;
+  background: linear-gradient(110deg, #fff8f7, #fff 60%);
+}
+.task-group .surface {
+  padding: 0 20px;
+  border-radius: 17px;
+}
+.task-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-block: 18px;
+  position: relative;
+}
+.task-row + .task-row {
+  border-top: 1px solid var(--line);
+}
+.tickbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  position: relative;
+  border: 2px solid #a7bbd4;
+  border-radius: 9px;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  color: white;
+  background: white;
+  box-shadow: 0 1px 0 #d4dfed;
+}
+.tickbox .icon {
+  opacity: 0;
+  transition: opacity 0.18s;
+  stroke-width: 3;
+}
+.tickbox:hover {
+  color: var(--accent);
+  background: var(--pale);
+  border-color: var(--primary);
+  transform: scale(1.08);
+}
+.tickbox:hover .icon,
+.tickbox[aria-checked='true'] .icon {
+  opacity: 1;
+}
+.tickbox[aria-checked='true'] {
+  color: white;
+  background: #129674;
+  border-color: #129674;
+  box-shadow: 0 2px #027458;
+}
+.overdue .tickbox {
+  border-color: #fa8d8e;
+}
+.task-copy {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-title {
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: left;
+  color: var(--ink);
+  font-weight: 800;
+  display: block;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.task-title:hover {
+  color: var(--accent);
+}
+.task-copy p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.52;
+}
+.task-row.complete .task-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.task-meta span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.task-meta .icon {
+  height: 14px;
+  width: 14px;
+}
+.kind-todo {
+  --key: #427fef;
+  --key-ink: #2c60b9;
+}
+.kind-event {
+  --key: #ff9d28;
+  --key-ink: #a85000;
+}
+.kind-goal {
+  --key: #9667dc;
+  --key-ink: #7341b2;
+}
+.kind-due {
+  --key: #ef5366;
+  --key-ink: var(--red);
+}
+.task-meta [class^='kind-'] {
+  color: var(--key-ink);
+  font-weight: 750;
+}
+.task-right {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 20px);
+  align-self: center;
+}
+.task-ops {
+  gap: 1px;
+}
+.task-ops .square {
+  width: 32px;
+  height: 33px;
+}
+.task-ops .icon {
+  width: 16px;
+  height: 16px;
+}
+.due {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--muted);
+}
+.due time {
+  display: block;
+  font-weight: 800;
+  font-size: 15px;
+}
+.due span {
+  font-size: 12px;
+}
+.due span:empty {
+  display: none;
+}
+.overdue .due {
+  color: var(--red);
+}
+.soon .due {
+  color: var(--orange);
+}
+.goal-progress {
+  margin-top: 8px;
+  max-width: 320px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.goal-progress .progress {
+  flex: 1;
+  background: #eee8fa;
+  height: 7px;
+}
+.goal-progress i {
+  background: #9966df;
+}
+.goal-progress button {
+  padding: 3px 9px;
+  background: #f5edff;
+  font-size: 12px;
+  color: #6d3eaf;
+  border-radius: 8px;
+}
+.goal-progress button:hover {
+  background: #e9d8ff;
+}
+#schedule {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+}
+.calendar,
+.agenda {
+  padding: 17px 19px 18px;
+}
+.calendar h2,
+.agenda h2 {
+  font-size: 17px;
+}
+.calendar .row {
+  gap: 0;
+}
+.calendar .square {
+  width: 28px;
+  height: 31px;
+}
+.calendar .square .icon {
+  width: 16px;
+}
+#thisMonth {
+  color: var(--accent);
+  padding: 3px 6px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px 3px;
+  margin: 12px 0 15px;
+  text-align: center;
+}
+.month-grid > span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+  padding-bottom: 3px;
+}
+.month-grid button {
+  border-radius: 11px;
+  aspect-ratio: 1;
+  font-size: 14px;
+  position: relative;
+  border: 1.5px solid transparent;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  padding-bottom: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.month-grid .adjacent {
+  color: var(--quiet);
+  font-weight: 550;
+}
+.month-grid button:hover,
+.month-grid button[aria-current] {
+  color: var(--accent);
+  background: var(--pale);
+}
+.month-grid button[aria-current] {
+  border-color: var(--tint);
+}
+.month-grid button[aria-pressed='true'] {
+  color: white;
+  background: var(--primary);
+  box-shadow: 0 2px 0 var(--lip);
+}
+.month-grid button span {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  width: 100%;
+  display: flex;
+  gap: 2px;
+  justify-content: center;
+}
+.month-grid i,
+.calendar-key i {
+  display: inline-block;
+  background: var(--key);
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.month-grid button[aria-pressed='true'] i {
+  background: #fff;
+}
+.calendar-key {
+  padding-top: 13px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+.calendar-key span {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.calendar-key i,
+.agenda-row .dot {
+  width: 7px;
+  height: 7px;
+  background: var(--key);
+}
+.agenda .spread {
+  margin-bottom: 8px;
+}
+.agenda-row {
+  width: 100%;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+}
+.agenda-row + .agenda-row {
+  border-top: 1px solid var(--line);
+}
+.agenda-row:hover {
+  color: var(--accent);
+}
+.agenda-row time {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 650;
+}
+#taskEditor {
+  display: grid;
+  gap: 14px;
+}
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.field,
+.field input,
+.field select,
+.field textarea {
+  display: block;
+  width: 100%;
+}
+.field {
+  font-weight: 750;
+  min-width: 0;
+}
+.field input,
+.field select,
+.field textarea {
+  margin-top: 5px;
+}
+.field input[type='range'] {
+  margin: 12px 0 8px;
+}
+.date-chips {
+  gap: 0;
+  margin-top: -9px;
+  flex-wrap: wrap;
+}
+.date-chips .btn {
+  color: var(--accent);
+}
+#goalFields {
+  display: grid;
+  gap: 12px;
+  background: var(--mist);
+  padding: 14px;
+  border-radius: 14px;
+}
+#delTaskEdit {
+  margin-right: auto;
+  padding: 6px;
+  min-width: auto;
+}
+#taskEditor .dialog-actions {
+  margin-top: 0;
+}
+#editError {
+  color: var(--red);
+}
+.trash-item {
+  padding: 16px 0;
+}
+.trash-item + .trash-item {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 1080px) {
+  .task-layout {
+    gap: 15px;
+    grid-template-columns: minmax(0, 1fr) 292px;
+  }
+  .calendar,
+  .agenda {
+    padding: 14px;
+  }
+  .task-right {
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+  }
+  .due {
+    display: flex;
+    gap: 8px;
+    flex-direction: row-reverse;
+    align-items: baseline;
+  }
+  .task-ops {
+    margin-right: -7px;
+  }
+  #taskToolbarWrap .segment button {
+    padding-inline: 11px;
+  }
+  .task-group .surface {
+    padding-inline: 15px;
+  }
+}
+@media (max-width: 880px) {
+  .task-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #schedule {
+    position: static;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+  #taskQuickForm {
+    padding: 11px 15px 13px;
+  }
+  .quick-line {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .task-entry {
+    flex-basis: 100%;
+  }
+  .quick-actions {
+    flex: 1;
+  }
+  #addTask {
+    margin-left: auto;
+  }
+  .task-stats span {
+    font-size: 13px;
+  }
+  .task-stats span + span:before {
+    display: none;
+  }
+  .task-stats {
+    gap: 6px 11px;
+  }
+  .task-right {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+  .due {
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  #schedule {
+    grid-template-columns: 1fr;
+  }
+  .month-grid button {
+    aspect-ratio: 1.25;
+    min-height: 37px;
+  }
+  #taskQuickForm {
+    margin: 15px 0;
+  }
+  .task-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .due time {
+    font-size: 13px;
+  }
+  .task-row {
+    gap: 10px;
+  }
+  .task-ops .square {
+    width: 29px;
+    height: 31px;
+  }
+  .task-title {
+    font-size: 15px;
+  }
+  .task-copy p {
+    font-size: 13px;
+  }
+  #taskPreview {
+    flex-wrap: wrap;
+  }
+  #taskPreview .fill {
+    flex-basis: 100%;
+    font-size: 13px;
+  }
+  .quick-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .quick-actions .btn.text,
+  #taskNewKind {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  #addTask {
+    min-width: 56px;
+  }
+  #taskToolbarWrap .segment {
+    flex: 1 1 auto;
+    padding: 3px;
+  }
+  #taskToolbarWrap .segment button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .task-actions {
+    gap: 0;
+    margin-left: auto;
+  }
+  .task-actions .square {
+    width: 31px;
+    height: 32px;
+  }
+  .task-actions .icon {
+    width: 17px;
+  }
+  .task-sheet .hero {
+    min-height: 139px;
+  }
+  .task-stats b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .task-sheet .scene {
+    width: 99px;
+  }
+  .task-sheet .kicker {
+    font-size: 11px;
+  }
+  .task-stats {
+    margin-top: 15px;
+  }
+  .task-stats span {
+    font-size: 12px;
+  }
+  .task-meta {
+    gap: 6px;
+  }
+  .task-group .surface {
+    padding-inline: 12px;
+  }
+  #taskQuickForm #taskNewTitle {
+    font-size: 14px;
+  }
+}
+@media (max-width: 410px) {
+  .task-actions {
+    margin-left: 0;
+  }
+  #taskToolbarWrap {
+    gap: 4px;
+  }
+  #taskToolbarWrap .segment {
+    flex-basis: max-content;
+  }
+  #taskToolbarWrap .segment button {
+    padding-inline: 7px;
+  }
+  #taskPreview .btn {
+    font-size: 12px;
+  }
+  #taskQuickForm {
+    padding-inline: 11px;
+  }
+  #taskNewKind {
+    max-width: 91px;
+  }
+  .quick-actions {
+    gap: 2px;
+  }
+  .quick-actions .btn.text,
+  #taskNewKind {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  #addTask {
+    min-width: 53px;
+    padding-inline: 10px;
+  }
+  #moreTask .icon {
+    width: 16px;
+  }
+  .quick-actions #taskNewDue.has-date {
+    max-width: 128px;
+    white-space: normal;
+  }
+
+  .task-stats {
+    gap: 6px;
+  }
+  .task-stats span {
+    gap: 4px;
+  }
+  .task-entry {
+    gap: 7px;
+  }
+  .editor-grid {
+    gap: 10px;
+  }
+  #taskEditor .field input {
+    padding-inline: 6px;
+  }
+  #taskEditor .dialog-actions {
+    gap: 4px;
+  }
+  .task-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+  }
+  .task-right {
+    grid-column: 2;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .task-right .due {
+    display: flex;
+    gap: 6px;
+  }
+}

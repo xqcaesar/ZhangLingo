@@ -1,0 +1,19 @@
+{
+  "name": "zhanglingo-ui-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test *.test.mjs && node edge.cjs",
+    "edge": "node edge.cjs",
+    "layouts": "node edge.cjs --layouts",
+    "lint": "cd .. && eslint --config tests/eslint.config.mjs static tests",
+    "format": "cd .. && prettier --print-width 116 --single-quote --write static/app.js static/globe.js static/js static/css static/desk.css tests/*.mjs tests/*.cjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "axe-core": "4.14.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  }
+}
