@@ -1,10 +1,8 @@
 <div align="center">
   <img src="static/art/png/icon-192.png" width="96" height="96" alt="ZhangLingo Logo">
   <h1>ZhangLingo</h1>
-  <p><strong>多邻国风 Windows 本地效率与全球资讯工作台 · 零云端 API 费用 · 超低内存常驻</strong></p>
-  <p>
-    Live 3D Global Social Pulse · Bilingual Daily Brief · Streaming Research Vocabulary · Adaptive Task Reminders · Screen-Time Monitor
-  </p>
+  <p><strong>Windows 本地工作台 · 双语阅读、科研英语、日程与轻时统计</strong></p>
+  <p>v16.1 · 明亮、夜间与跟随系统</p>
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows" alt="Windows">
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
@@ -15,51 +13,83 @@
 
 ---
 
-**ZhangLingo** 是一款运行在 Windows 系统托盘的轻量级本地应用（常驻内存约 20–30 MB），将全球实时社交热点与 3D 地球、双语每日简报、每日流式论文科研词本、日程/长期任务智能提醒以及轻时屏幕使用时间监控集成在同一个简洁桌面窗口中。
+**ZhangLingo** 在 Windows 托盘常驻。窗口里可以查看全球热榜、精读双语简报、练习科研词汇、管理日程和查看屏幕使用时间。关掉窗口后继续计时和提醒，点「彻底退出」会保存进度并停止本机服务。
 
-所有数据默认仅保存在本机 `data/` 目录，**无需任何云端大模型 API Key 或付费订阅**；关闭窗口后缩回托盘继续低内存计时与提醒，点击「彻底退出」即时落盘并完全释放端口。
+任务、词本进度和轻时记录保存在本机 `data/`，收藏和阅读偏好保存在当前浏览器配置中。界面插画、字体和地球纹理随程序提供。新闻和论文更新需要联网，无需付费的云端大模型密钥。
 
-> **演示说明**：下方全部界面截图均由内置隔离测试夹具（[`tests/ui_fixture.py`](tests/ui_fixture.py)）生成的**虚拟演示数据**渲染，不含任何真实个人数据。
+**调节外观**　点击右上角的齿轮，或在报道、简报和收藏里点击 **Aa**。默认明亮，可选夜间或跟随系统。三个字号即时预览。新弹出的桌面提醒使用所选配色。
 
----
+全部截图使用[隔离环境中的虚构示例](tests/ui_fixture.py)。[美术资源、字体与生成提示词](docs/artwork.md) · [验证记录](docs/validation-v16.md) · [维护指南](docs/maintenance.md)
 
-## 界面预览（Demo Showcase）
+## 界面预览
 
-### 1. 全球热榜与交互式 3D 地球（`#map`）
-支持 `EN` / `双语` / `中文` 一键切换，默认聚合国内外热门社交平台与重大突发置顶追踪，支持 60fps 拖拽缩放、点击地理热点阅读、全文检索与键盘浏览（`J` / `K` 移动、`/` 搜索、`Esc` 返回）。
+### 全球热榜与交互式地球
 
-![Explore 3D Globe](docs/screenshots/map.png)
+拖动旋转地球，滚轮缩放，点击标记查看当地报道。在「热门」「国内」「海外」中切换，或按 `/` 搜索标题、地点和平台。按 `J` 和 `K` 逐条浏览，`Esc` 返回列表。支持英文、双语和中文。
 
-### 2. 每日双语简报（`#brief`）
-每日自动按公开来源整理可溯源的双语精读清单（亦支持手动导入自定义 JSON 简报），内置目录跳转、浏览器语音导读、划词查义与阅读自测。
+![明亮模式下的地球和热榜](docs/screenshots/map.png)
 
-![Daily Brief](docs/screenshots/brief.png)
+<details>
+<summary>查看夜间星空、地球与热榜</summary>
 
-### 3. 流式科研词本与 3D 闪卡（`#words`）
-内置 250 词三档基础科研词库（覆盖半导体器件、热物理与传热、EDA/电路、AI 计算及高阶学术写作），并支持从 arXiv 与 APS *Physical Review Applied* 最新论文流式采词；支持动态难度配置、一键划掉熟词自动升难补词，以及带快捷键（`Space` 翻面、`K` 熟记、`←`/`→` 切换）的 3D 闪卡。
+![夜间探索](docs/screenshots/map-night.png)
 
-| 词表与动态难度 | 3D 闪卡练习 |
-| :---: | :---: |
-| ![Research Wordbook](docs/screenshots/words.png) | ![3D Flashcards](docs/screenshots/flash.png) |
+</details>
 
-### 4. 清单、日程与长期目标智能回访（`#tasks`）
-支持自然语言快捷录入（按 `N` 输入如「周二下午3点 组会 会议室201」即时预览解析结果）、月历视图、待办/课会多阶段临期提醒、长期目标按剩余时间自适应低频回访、误删二次确认 + 7 天回收站恢复，以及 Windows 原生 HiDPI 多邻国风桌面浮层弹窗（离开/锁屏期间自动暂停倒计时）。
+### 每日双语简报
 
-![Tasks and Schedule](docs/screenshots/tasks.png)
+每日整理可追溯来源的阅读清单，支持导入自定义 JSON 简报。目录标出当前文章，窄窗口可展开目录。切换字号和语言时保留阅读位置。正文提供朗读、词义提示和阅读自测。
 
-### 5. 轻时屏幕使用时间监控（`#time`）
-每秒低开销采样前台应用与空闲/锁屏状态，提供分类环形图、24 小时分布表盘、带小时纵坐标与前 7 日均值线的 7/14 天趋势柱图、31 天活跃热力图、应用一键重分类、护眼定时休息提醒与 CSV 导出。
+| 日间港城 | 夜间灯塔 |
+| --- | --- |
+| ![明亮简报](docs/screenshots/brief.png) | ![夜间简报](docs/screenshots/brief-night.png) |
 
-![Screen Time Monitor](docs/screenshots/time.png)
+<details>
+<summary>查看窄屏阅读和字号预览</summary>
 
----
+<img src="docs/screenshots/compact-reader.png" alt="窄屏精读" width="300">
+<img src="docs/screenshots/reading-settings.png" alt="阅读设置" width="300">
 
-## 核心特性
+</details>
 
-- **六页一色一角色**：探索（猫头鹰）、简报（记者狐狸）、词本（学者猫）、清单（教练熊）、轻时（冰川企鹅）、收藏（小熊猫），告别单调同质界面。
-- **完全离线可控的隐私设计**：仅监听 `127.0.0.1:17386`，不上传个人日程、学习进度或屏幕使用记录；关键数据写入均经原子临时文件 + `os.fsync` + 占锁重试 + 滚动 `.bak.json` 与每日快照保护。
-- **短生命周期子进程翻译**：如需离线中英互译，翻译引擎（CTranslate2 + SentencePiece）仅在需要翻译新词条时拉起短命子进程，跑完即退出交还内存，主服务常驻零 ML 内存负担。
-- **零构建前端**：原生 ES Modules + 模块化 CSS + 本地化字体与矢量图标，无需打包步骤即可直接运行或二次修改。
+### 科研词本与 3D 闪卡
+
+250 个基础词分为三档，覆盖半导体器件、热物理与传热、EDA 与电路、人工智能和学术英语。可从 arXiv 和 APS 的新论文补充专业词汇，调整难度，展开例句并跟读。点击「熟记」或在闪卡中按 `K`，保存成功后单词会沿斜线碎散。普通词卡留下划线，点「已熟记」可撤销。勾选「隐藏熟词」后，后面的卡片会补位。闪卡会自动进入下一张。
+
+**调节动效**　右上角齿轮 → 界面动效。关闭后熟记、任务完成、收藏与答题都会立即显示结果。系统开启「减少动态效果」时也会跳过过渡。
+
+![科研词本](docs/screenshots/words.png)
+
+| 先看单词，按空格翻面 | 对照释义，按 K 标记熟记 |
+| --- | --- |
+| ![闪卡正面](docs/screenshots/flash-front.png) | ![闪卡背面](docs/screenshots/flash.png) |
+
+### 清单与日程
+
+按 `N` 输入「周二下午3点 组会 会议室201」，核对解析结果后保存。月历支持方向键选日，`Page Up` 和 `Page Down` 翻月。待办和课会可分阶段提醒，长期目标按剩余时间回访。误删后可撤销，回收站保留 7 天。
+
+![清单与日程](docs/screenshots/tasks.png)
+
+<details>
+<summary>查看 Windows 桌面提醒的夜间配色</summary>
+
+![四类桌面提醒示例](docs/screenshots/reminders-night.png)
+
+</details>
+
+### 轻时
+
+查看应用分类、24 小时分布、7 或 14 天趋势和近 31 天记录。悬停或聚焦图形查看具体用时，点日期切换到当日排行。支持调整分类、设置休息提醒和导出 CSV。
+
+| 分类与趋势 | 夜间分时表盘 |
+| --- | --- |
+| ![轻时概览](docs/screenshots/time.png) | ![分时表盘](docs/screenshots/hourly-night.png) |
+
+### 收藏夹
+
+热榜和简报共享收藏状态。可以搜索地点、来源与标题，按收藏或发布时间排序，直接朗读或回到原文。
+
+![收藏夹](docs/screenshots/saved.png)
 
 ---
 
@@ -103,7 +133,9 @@ ZhangLingo/
 ├── server.py               # 本机 127.0.0.1:17386 HTTP 服务与定时调度
 ├── events.py / notices.py  # SSE 实时事件流与提醒动作分发
 ├── tray.py                 # Windows 系统托盘、快捷方式与开机自启
-├── desktop_popup.py        # 原生 HiDPI 多邻国风桌面浮层卡片（UpdateLayeredWindow）
+├── desktop_icons.py        # 按 Windows 显示缩放匹配托盘和应用窗口图标
+├── desktop_popup.py        # 原生 HiDPI 双主题提醒卡片（UpdateLayeredWindow）
+├── popup_style.py          # 桌面卡片配色和 Windows 应用主题解析
 ├── windows_session.py      # 锁屏 / 键鼠空闲检测
 ├── safe_io.py              # 原子落盘、fsync、占锁重试与备份工具
 ├── news.py / network.py    # 并发采集调度、退避缓存与每日简报归档
@@ -112,7 +144,7 @@ ZhangLingo/
 ├── tasks.py                # 待办/课会/长期目标 CRUD、自适应提醒与 7 天回收站
 ├── screentime.py           # 轻时屏幕时间监控、应用图标缓存与 CSV 导出
 ├── translator.py           # 独立短命子进程离线翻译器与缓存
-├── data/                   # 内置 places.json 与 research_vocab.json；运行期个人数据均被 .gitignore 忽略
+├── data/                   # 基础词库和地点表随仓库提供，运行期数据忽略提交
 ├── static/                 # 零构建前端（ES Modules、CSS、3D 地球、矢量插画与字体）
 ├── docs/                   # 维护指南与虚拟演示截图
 └── tests/                  # Python 单元测试、Node 逻辑测试与隔离 Edge 端到端测试
@@ -122,19 +154,26 @@ ZhangLingo/
 
 ## 测试与维护
 
-所有自动化测试均在临时目录和随机端口运行，**绝不触碰正式 `data/` 目录**：
+在项目根目录运行以下命令。涉及写入的测试使用临时数据。Edge 测试使用独立的本机随机端口。
 
 ```powershell
-# 后端单元测试（52 项）
+# Python 测试（66 项）
 python -m unittest discover -s tests
 
-# 前端纯逻辑测试（25 项）
+# 前端逻辑测试（30 项）
 node --test tests/*.test.mjs
 
 # 完整浏览器 UI / 无障碍 / 布局检查（需在 tests/ 安装开发依赖）
 npm.cmd ci --prefix tests --ignore-scripts --no-audit --no-fund
 npm.cmd --prefix tests run lint
 npm.cmd --prefix tests run layouts
+node tests/edge.cjs --layouts --dark --large --sample-seed
+node tests/edge.cjs --interactions --sample-seed
+node tests/edge.cjs --memory --sample-seed
+node tests/edge.cjs --motion --sample-seed
+node tests/edge.cjs --startup
+# 可选，在独立的临时 Edge 应用窗口中验证图标
+python -I -X utf8 tests/edge_icons.py
 ```
 
 更多架构边界、接口规范、数据恢复与演示截图重新生成方式见 [维护指南 (`docs/maintenance.md`)](docs/maintenance.md)。

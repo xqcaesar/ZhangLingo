@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseTask, cstDay, monthGrid, addDays, moveMonth } from '../static/js/schedule.js';
+import { parseTask, cstDay, monthGrid, addDays, moveMonth, calendarTarget } from '../static/js/schedule.js';
 
 const reference = Date.parse('2026-12-27T09:00:00+08:00');
 const parse = (text) => parseTask(text, reference);
@@ -20,6 +20,15 @@ test('date math uses Beijing wall time, including year and leap boundaries', () 
   assert.deepEqual([monthGrid('2026-12-27')[0], monthGrid('2026-12-27').at(-1)], ['2026-11-30', '2027-01-03']);
   assert.equal(monthGrid('2021-02-01').length, 28);
   assert.equal(monthGrid('2026-03-01').length, 42);
+});
+test('calendar keyboard movement keeps weeks and shorter months consistent', () => {
+  assert.equal(calendarTarget('2026-12-31', 'ArrowRight'), '2027-01-01');
+  assert.equal(calendarTarget('2026-12-31', 'ArrowDown'), '2027-01-07');
+  assert.equal(calendarTarget('2028-01-31', 'PageDown'), '2028-02-29');
+  assert.equal(calendarTarget('2027-03-31', 'PageUp'), '2027-02-28');
+  assert.equal(calendarTarget('2026-12-27', 'Home'), '2026-12-21');
+  assert.equal(calendarTarget('2026-12-21', 'End'), '2026-12-27');
+  assert.equal(calendarTarget('2026-12-21', 'Enter'), '');
 });
 for (const [text, expected] of [
   ['明天15:00组会', '2026-12-28T15:00'],

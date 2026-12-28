@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes
 import datetime as dt
+import hashlib
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -11,6 +12,7 @@ import mimetypes
 import os
 from pathlib import Path
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
@@ -43,9 +45,14 @@ def options():
 
 
 def set_options(patch):
-    allowed = {"langMode": ("en", "bi", "zh"), "sfx": (True, False), "alerts": (True, False)}
+    allowed = {
+        "langMode": ("en", "bi", "zh"),
+        "appearance": ("light", "dark", "auto"),
+        "sfx": (True, False),
+        "alerts": (True, False),
+    }
     if not patch or any(
-        k not in allowed or value not in allowed[k] or (k != "langMode" and type(value) is not bool)
+        k not in allowed or value not in allowed[k] or (k in ("sfx", "alerts") and type(value) is not bool)
         for k, value in patch.items()
     ):
         raise ValueError("Invalid setting")
@@ -267,7 +274,7 @@ def post_request(path, body):
         EVENTS.publish("news")
         news.warm_translations(EVENTS.publish, force=True)
     elif path == "/api/preferences":
-        if not body.keys() <= {"langMode", "sfx"}:
+        if not body.keys() <= {"langMode", "sfx", "appearance"}:
             raise ValueError("Invalid option")
         return {"ok": True, "options": set_options(body)}
     elif path == "/api/alerts":
@@ -298,6 +305,11 @@ def post_request(path, body):
         return {"ok": True, **result}
     elif path == "/api/rest/dismiss":
         notices.dismiss_rest()
+    elif path == "/api/window/icon":
+        if body:
+            raise ValueError("The window icon is chosen locally")
+        if tray:
+            tray.request_window_icons()
     elif path == "/api/popup/preview":
         kind = body.get("kind", "rest")
         if not isinstance(kind, str):
@@ -315,6 +327,8 @@ def post_request(path, body):
 
 _MIME = {
     ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".html": "text/html; charset=utf-8",
     ".woff2": "font/woff2",
@@ -325,7 +339,14 @@ _MIME = {
 }
 
 
+class AppServer(ThreadingHTTPServer):
+    # Edge requests module graphs, fonts and styles in parallel. The Python
+    # 3.14 default backlog of five can refuse even a single cold desktop launch.
+    request_queue_size = 64
+
+
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
     timeout = 12
 
     def log_message(self, *args):
@@ -340,6 +361,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(body)))
+        if self.close_connection or code != 200:
+            self.send_header("Connection", "close")
         no_cache = any(k in mime for k in ("json", "html", "csv", "javascript", "css"))
         self.send_header("Cache-Control", "no-store" if no_cache else "private, max-age=3600")
         self.send_header(
@@ -354,29 +377,60 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        # Reuse connections for ordinary static files only. Never leave an
+        # unread request body in front of the next request on this socket.
+        if "Content-Length" in self.headers or "Transfer-Encoding" in self.headers:
+            self.close_connection = True
         self._serve(False)
 
     def do_POST(self):
+        self.close_connection = True
         self._serve(True)
+
+    def _reject(self, error):
+        # Returning while the client is still sending its body can reset the
+        # socket on Windows and discard the 403. Reply first, then discard only
+        # a bounded, declared body. Never parse or dispatch a rejected request.
+        self.close_connection = True
+        self.reply({"error": error}, 403)
+        if self.command != "POST":
+            return
+        try:
+            remaining = int(self.headers.get("Content-Length", "0"))
+            deadline = time.monotonic() + 0.2
+            while 0 < remaining <= 1_000_000:
+                timeout = deadline - time.monotonic()
+                if timeout <= 0:
+                    break
+                self.connection.settimeout(timeout)
+                chunk = self.rfile.read1(min(remaining, 16384))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+        except (ValueError, OSError):
+            pass
 
     def _serve(self, post):
         path = ""
         try:
             if self.headers.get("Host") != ORIGIN[7:] or self.headers.get("Origin", ORIGIN) != ORIGIN:
-                return self.reply({"error": "forbidden"}, 403)
+                return self._reject("forbidden")
             parsed = urlsplit(self.path)
             path = unquote(parsed.path)
             if not post:
                 return self._get(path, parse_qs(parsed.query, max_num_fields=16))
             if self.headers.get_content_type() != "application/json":
-                return self.reply({"error": "json_required"}, 403)
+                return self._reject("json_required")
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 1_000_000:
                 raise ValueError("Invalid length")
             body = json.loads(self.rfile.read(length), parse_constant=_invalid_number)
             if not isinstance(body, dict):
                 raise ValueError("Expected a JSON object")
-            return self.reply(post_request(path, body))
+            result = post_request(path, body)
+            if path.startswith("/api/vocab/"):
+                return self._reply_vocab(result)
+            return self.reply(result)
         except (ConnectionError, TimeoutError):
             return
         except tasks.TaskConflict:
@@ -395,7 +449,20 @@ class Handler(BaseHTTPRequestHandler):
             logging.exception("Request failed %s %s", self.command, path[:100])
             return self.reply({"error": "server_error"}, 500)
 
+    def _reply_vocab(self, result):
+        # Vocabulary entries usually stay identical across many small progress edits.
+        # Match the exact snapshot being sent, even after imports or multi-window changes.
+        lists = [result["all"], [w["term"] for w in result["daily"]]]
+        encoded = json.dumps(lists, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+        version = hashlib.sha256(encoded).hexdigest()
+        result["lexiconVersion"] = version
+        if self.headers.get("X-Lexicon-Version") == version:
+            del result["all"], result["daily"]
+        return self.reply(result)
+
     def _get(self, path, qs):
+        if path.startswith("/api/"):
+            self.close_connection = True
         if path == "/api/events":
             return EVENTS.stream(self)
         if path == "/api/state":
@@ -410,8 +477,8 @@ class Handler(BaseHTTPRequestHandler):
                     "ramMB": get_ram_mb(),
                     "tracker": bool(tracker),
                     "tray": bool(tray),
-                    "version": 15,
-                    "build": "15.1",
+                    "version": 16,
+                    "build": "16.1",
                 }
             )
         if path == "/api/screentime":
@@ -419,7 +486,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise Unavailable("Tracker unavailable")
             return self.reply(tracker.snapshot((qs.get("date") or [None])[0]))
         if path == "/api/vocab":
-            return self.reply(vocab.get_vocab_state())
+            return self._reply_vocab(vocab.get_vocab_state())
         if path == "/api/tasks":
             return self.reply(tasks.list_tasks())
         if path == "/api/screentime/export.csv":
@@ -481,7 +548,7 @@ def main():
     )
     import screentime
 
-    http_server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    http_server = AppServer(("127.0.0.1", PORT), Handler)
     try:
         tracker = screentime.ScreenTimeTracker(
             on_remind=notices.rest, on_status=lambda summary: EVENTS.publish("summary", summary)

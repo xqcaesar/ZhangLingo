@@ -18,6 +18,22 @@ export function monthGrid(day) {
   const size = Math.ceil((dayNumber(moveMonth(day, 1)) - dayNumber(start) + offset) / 7) * 7;
   return Array.from({ length: size }, (_, i) => addDays(start, i - offset));
 }
+// Day cursor navigation moves across month boundaries without selecting a date.
+export function calendarTarget(day, key) {
+  const offset = {
+    ArrowLeft: -1,
+    ArrowRight: 1,
+    ArrowUp: -7,
+    ArrowDown: 7,
+    Home: -weekIndex(day),
+    End: 6 - weekIndex(day),
+  };
+  if (Object.hasOwn(offset, key)) return addDays(day, offset[key]);
+  if (key !== 'PageUp' && key !== 'PageDown') return '';
+  const start = moveMonth(day, key === 'PageUp' ? -1 : 1);
+  const last = dayNumber(moveMonth(start, 1)) - dayNumber(start);
+  return addDays(start, Math.min(Number(day.slice(-2)), last) - 1);
+}
 function numbered(text) {
   if (!text) return 0;
   if (/^\d+$/.test(text)) return Number(text);

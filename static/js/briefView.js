@@ -1,14 +1,13 @@
 import { state, listen, save, load, emit } from './state.js';
+import { arrive, pop, progressFrom } from './motion.js';
 import { post } from './api.js';
 import { refresh } from './sync.js';
 import { tr, dual, zh, headline, pair, category, place, dateLabel, full, pad } from './i18n.js';
 import {
   $,
-  all,
   esc,
   btn,
   icon,
-  small,
   options,
   scene,
   delegate,
@@ -24,10 +23,12 @@ import { saveButton, sourceLinks } from './library.js';
 import { listenStory, bodyText } from './story.js';
 import { playSfx } from './effects.js';
 import { audioButton, stopSpeech } from './speech.js';
+import { contentsNav, watchEdition } from './editionNav.js';
+import { keepReadingPlace } from './readingPosition.js';
+import { readingButton } from './readingTools.js';
 import { CAT_INFO } from './names.js';
 
 let day = '',
-  current = '',
   pendingRender = false;
 const answers = new Set();
 const quizKey = (ed, i) => [ed.date, ed.quizKey, i].filter((x) => x != null).join(':');
@@ -36,7 +37,7 @@ const textOrEmpty = (text) => text || tr('暂无中文译文', 'Translation unav
 function rowMarkup(row, i, mark) {
   const { main, sub } = headline(row);
   const cat = Object.hasOwn(CAT_INFO, row.category) ? CAT_INFO[row.category] : CAT_INFO.World;
-  return `<article class="entry surface" id="story-${i}" tabindex="-1">
+  return `<article class="entry surface" id="story-${i}" data-reading-key="brief-${esc(row.id || i)}" tabindex="-1">
     <div class="entry-meta row"><img src="/static/art/${cat.art}" width="34" height="34" alt="">
       <span>${esc(category(row.category))}</span><span class="entry-meta-dot"></span>
       <span class="fill ellipsis">${esc(place(row.location))}</span>${saveButton(row.id)}
@@ -57,7 +58,7 @@ function quizMarkup(ed) {
     const { main, sub } = pair(row, k);
     return esc(textOrEmpty(main)) + (sub ? `<p class="hint">${esc(sub)}</p>` : '');
   }
-  return `<section class="surface quiz" tabindex="-1" id="quiz">
+  return `<section class="surface quiz" tabindex="-1" id="quiz" data-reading-key="quiz-${esc(ed.date)}">
     <div class="spread"><h2>${tr('阅读小测', 'Reading check', '阅读小测 · Quiz')}</h2>
       <strong class="num" aria-live="polite">${count} / ${ed.quiz.length}</strong></div>
     <div class="progress"><i style="width:${(count * 100) / ed.quiz.length}%"></i></div>
@@ -92,33 +93,13 @@ function quizMarkup(ed) {
 
 function selector(ed) {
   const list = state.data.editions.map((row) => [row.date, dateLabel(row.date, true)]);
-  return `<div class="row edition-tools">
+  return `<div class="row edition-tools">${ed ? '' : readingButton()}
     ${ed ? `<label>${icon('CalendarDays')}<select id="edDate" aria-label="${tr('简报日期', 'Edition date')}">${options(list, ed.date)}</select></label>` : ''}
     ${btn(tr('导入简报', 'Import'), 'Upload', 'id="importBtn"', 'mini')}
     <input type="file" id="issueFile" accept=".json,application/json" hidden>
   </div>`;
 }
-function contents(ed, mark) {
-  const items = ed.stories
-    .map((r, i) => {
-      const t = headline(r);
-      const title = dual() && r.lang !== 'zh' ? t.sub || t.main : t.main;
-      return `<button data-jump="story-${i}" data-focus="toc-${i}">
-        <span>${pad(i + 1)}</span><span>${esc(title)}</span></button>`;
-    })
-    .join('');
-  const quiz = ed.quiz?.length
-    ? `<button data-jump="quiz">${icon('CircleHelp')}${tr('阅读小测', 'Reading check')}</button>`
-    : '';
-  return `<div class="edition-grid">
-    <div class="reading-column">${ed.stories.map((row, i) => rowMarkup(row, i, mark)).join('')}
-       <div id="quizWrap">${quizMarkup(ed)}</div></div>
-    <aside class="toc surface">
-      <div class="spread"><h2>${tr('本期目录', 'Contents')}</h2>${small('ArrowUp', tr('回到顶部', 'Top'), 'data-jump="top"')}</div>
-      ${items}${quiz}</aside>
-  </div>`;
-}
-function render() {
+function draw() {
   const ed = edition(),
     root = $('reading');
   if (!ed && !state.ready) return;
@@ -153,35 +134,23 @@ function render() {
         </div>
         ${scene('brief')}
       </div>
-      <section class="surface overview">
+      <div class="edition-grid">
+        <div class="reading-column">
+      <section class="surface overview" id="overview" data-reading-key="overview-${esc(ed.date)}" tabindex="-1">
         <div class="spread"><h2>${tr('本期导读', 'Overview')}</h2>${introAudio}</div>
         <p class="story-text">${mark(textOrEmpty(intro.main))}</p>
         ${intro.sub ? `<p class="translation">${esc(intro.sub)}</p>` : ''}
         <div class="spread"><span class="hint">${esc(full(ed.asOf))}</span>
           <div class="actions">${ed.quiz?.length ? btn(tr('去做小测', 'Take quiz'), 'CircleHelp', 'data-jump="quiz"', 'text mini') : ''}</div></div>
-      </section>${contents(ed, mark)}</div>`;
+      </section>
+      ${ed.stories.map((row, i) => rowMarkup(row, i, mark)).join('')}
+      <div id="quizWrap">${quizMarkup(ed)}</div>
+      </div>${contentsNav(ed)}
+     </div></div>`;
   replace(root, html);
-  current = '';
-  trackReading();
-}
-function trackReading() {
-  const toc = $('reading').querySelector('.toc');
-  if (!toc) return;
-  const top = $('reading').getBoundingClientRect().top;
-  const active = all('.entry,#quiz', $('reading')).find((r) => r.getBoundingClientRect().bottom > top + 100);
-  if (!active || active.id === current) return;
-  current = active.id;
-  for (const target of all('[data-jump]', toc)) {
-    if (target.dataset.jump === current) {
-      target.setAttribute('aria-current', 'true');
-      const diff = target.offsetTop - toc.scrollTop;
-      if (diff < 0 || diff + target.clientHeight > toc.clientHeight)
-        toc.scrollTop = target.offsetTop - toc.clientHeight / 3;
-    } else target.removeAttribute('aria-current');
-  }
 }
 
-async function importIssue(file) {
+async function importIssue(file, render) {
   if (!file) return;
   let issue;
   try {
@@ -227,6 +196,14 @@ async function importIssue(file) {
 export function briefView(signal) {
   const root = $('reading');
   pendingRender = false;
+  const rebind = watchEdition(root, signal);
+  const render = (preserve = false) => {
+    if (signal.aborted) return;
+    const restore = preserve && keepReadingPlace(root);
+    draw();
+    if (restore) restore();
+    rebind();
+  };
   const dataReady = () => {
     if (root.querySelector('.speaking')) {
       pendingRender = true;
@@ -234,7 +211,7 @@ export function briefView(signal) {
     }
     if (signal.aborted) return;
     pendingRender = false;
-    render();
+    render(true);
   };
   dataReady();
   listen('news', dataReady, signal);
@@ -253,7 +230,6 @@ export function briefView(signal) {
     },
     signal,
   );
-  root.addEventListener('scroll', trackReading, { passive: true, signal });
   delegate(
     root,
     'change',
@@ -273,7 +249,7 @@ export function briefView(signal) {
     (el) => {
       const file = el.files[0];
       el.value = '';
-      importIssue(file);
+      importIssue(file, render);
     },
     signal,
   );
@@ -282,15 +258,9 @@ export function briefView(signal) {
     'click',
     'button',
     (button) => {
-      const { jump, reveal, quiz } = button.dataset;
+      const { reveal, quiz } = button.dataset;
       if (button.id === 'importBtn') $('issueFile').click();
-      else if (jump === 'top') {
-        root.scrollTop = 0;
-        $('edDate').focus({ preventScroll: true });
-      } else if (jump) {
-        $(jump)?.scrollIntoView({ block: 'start' });
-        $(jump)?.focus({ preventScroll: true });
-      } else if (quiz !== undefined || reveal !== undefined) {
+      else if (quiz !== undefined || reveal !== undefined) {
         const ed = edition();
         const key = quizKey(ed, quiz ?? reveal);
         if (reveal !== undefined) {
@@ -306,7 +276,15 @@ export function briefView(signal) {
           }
           if (!save('quizDone', done)) emit('storageError');
         }
+        const bar = () => $('quizWrap').querySelector('.progress i');
+        const width = bar()?.style.width;
         replace($('quizWrap'), quizMarkup(ed));
+        const answer = $('answer-' + (quiz ?? reveal));
+        if (reveal !== undefined) arrive(answer);
+        else {
+          pop(answer.closest('.question').querySelector('.solved'));
+          progressFrom(bar(), width);
+        }
       }
     },
     signal,

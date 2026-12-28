@@ -1,4 +1,5 @@
 import { state, prefs, pages, listen, motion, reduceMotion, changePrefs, emit } from './js/state.js';
+import { bindMotion, clearMotion, pop } from './js/motion.js';
 import { bindReminders } from './js/reminders.js';
 import { navigation, activePage, tools } from './js/navigation.js';
 import { startSync, refresh } from './js/sync.js';
@@ -12,6 +13,7 @@ import { wordPopup } from './js/glossary.js';
 import { mapView } from './js/mapView.js';
 import { statusBar, status, bindSettings } from './js/settings.js';
 
+import { keepReadingPlace } from './js/readingPosition.js';
 import { briefView } from './js/briefView.js';
 import { savedView } from './js/savedView.js';
 import { tasksView } from './js/tasksView.js';
@@ -40,6 +42,7 @@ function route(lang = false) {
   if (target) history.replaceState(null, '', '#' + next);
   state.page = next;
   scope?.abort();
+  clearMotion();
   scope = new AbortController();
   hideTip();
   stopSpeech();
@@ -53,13 +56,16 @@ function route(lang = false) {
     statusBar();
   }
   activePage();
+  if (!lang) pop($('nav-' + next)?.querySelector('.nav-art'));
   const reader = $('reading');
   $('world').hidden = next !== 'map';
   reader.hidden = next === 'map';
   const previous = reader.scrollTop;
+  const restore = lang ? keepReadingPlace(reader) : null;
   reader.innerHTML = next !== 'map' ? loading() : '';
   views[next]?.(scope.signal, target);
   reader.scrollTop = lang ? previous : 0;
+  restore?.();
   status();
   if (!lang) {
     const key = { words: 'vocab', tasks: 'tasks', time: 'time' }[next];
@@ -93,6 +99,11 @@ listen('prefs', (patch) => {
   }
   if ('sfx' in patch || 'langMode' in patch)
     post('preferences', { langMode: prefs.langMode, sfx: prefs.sfx }).catch(report);
+});
+// Preserve click order even when changing colors several times quickly.
+let nativeAppearance = Promise.resolve();
+listen('nativeAppearance', (mode) => {
+  nativeAppearance = nativeAppearance.then(() => post('preferences', { appearance: mode })).catch(report);
 });
 listen('storageError', () =>
   warn(tr('无法保存本地数据，请检查浏览器存储空间', 'Check available browser storage.')),
@@ -134,7 +145,9 @@ document.addEventListener('keydown', (e) => {
     return;
   if (e.key === '?') $('shortcuts')?.click();
 });
+bindMotion();
 bindSettings();
 bindReminders();
 route(true);
 startSync();
+$('startup')?.remove();

@@ -21,6 +21,7 @@ import { activePage } from './navigation.js';
 import { post } from './api.js';
 import { refresh, shutdown } from './sync.js';
 import { playSfx } from './effects.js';
+import { bindDisplay, displaySettings, readingSettings } from './readingTools.js';
 import { timeSettings } from './timeSettings.js';
 
 export function statusBar() {
@@ -248,7 +249,7 @@ async function saveToggle(input, route, done) {
 function preferences() {
   const { dialog, signal } = modal(
     tr('偏好设置', 'Preferences'),
-    `<div class="group">
+    `${displaySettings()}<div class="group">
     <label class="setting">${tr('界面语言', 'Language')}
       <select id="langOpt">${options(
         [
@@ -279,6 +280,7 @@ function preferences() {
     ${btn(tr('完成', 'Done'), 'Check', 'data-close', 'main')}</div>`,
     { theme: 'map' },
   );
+  bindDisplay(dialog, signal);
   $('langOpt').onchange = (e) => {
     changePrefs({ langMode: e.target.value });
     preferences();
@@ -332,7 +334,8 @@ export function bindSettings() {
     if ('close' in button.dataset) closeModal();
     if ('refresh' in button.dataset) scanNow();
     if ('restSettings' in button.dataset) timeSettings();
-    if (button.id === 'sources') sourceModal();
+    if ('reading' in button.dataset) readingSettings();
+    else if (button.id === 'sources') sourceModal();
     else if (button.id === 'alerts') alertModal();
     else if (button.id === 'options') preferences();
     else if (button.id === 'shortcuts' || 'help' in button.dataset) shortcuts();

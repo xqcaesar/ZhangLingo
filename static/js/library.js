@@ -2,6 +2,7 @@ import { load, save, state, emit, listen } from './state.js';
 import { sourceName, tr, place, lookup, category, headline, engagement } from './i18n.js';
 import { SOURCE_ZH } from './names.js';
 import { small, esc, picked, toast, warn, link, stamp, all, btn } from './ui.js';
+import { pop } from './motion.js';
 import { playSfx } from './effects.js';
 import { platformSvg } from './badges.js';
 
@@ -101,6 +102,9 @@ export function toggleSave(id, restore = null) {
       run: () => toggleSave(id, { row, index }),
     });
   } else {
+    for (const button of all('[data-save].saved')) {
+      if (button.dataset.save === id && button.offsetWidth) pop(button.querySelector('.icon'));
+    }
     playSfx('ding');
     toast(restore ? tr('已恢复收藏', 'Bookmark restored') : tr('已加入收藏', 'Saved to your library'));
   }

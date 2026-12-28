@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from tests.support import IsolatedCase
+from popup_style import THEMES, night_mode, palette
 from safe_io import InvalidStore
 
 if sys.platform == "win32":
@@ -142,16 +143,76 @@ class Desktop(IsolatedCase):
             t.set_category("code.exe", "social")
         self.assertEqual(t.classify_app("Code.exe"), "study")
 
-    def test_primary_action_labels_are_legible_on_colored_faces(self):
+    def test_native_mascots_and_icon_sizes(self):
+        from PIL import Image
+
+        for theme in THEMES.values():
+            path = popup.PNG_DIR / theme["mascot"]
+            with self.subTest(file=path.name), Image.open(path) as picture:
+                self.assertEqual(picture.mode, "RGBA")
+                self.assertGreaterEqual(min(picture.size), 280)
+                self.assertEqual(picture.getchannel("A").getextrema(), (0, 255))
+        with Image.open(popup.ROOT / "zhanglingo.ico") as ico:
+            expected = {base * scale // 100 for base in (16, 24, 32) for scale in range(100, 401, 25)}
+            self.assertTrue(expected.issubset({w for w, h in ico.ico.sizes() if w == h}))
+            for size in sorted(expected | {128, 256}):
+                tile = ico.ico.getimage((size, size))
+                self.assertEqual(tile.size, (size, size))
+                self.assertEqual(tile.mode, "RGBA")
+                self.assertIsNotNone(tile.getbbox())
+
+    def test_native_text_contrast_across_both_palettes(self):
         def linear(channel):
             srgb = channel / 255
             return srgb / 12.92 if srgb <= 0.04045 else ((srgb + 0.055) / 1.055) ** 2.4
 
-        for kind, theme in popup.THEMES.items():
+        def luminance(rgb):
+            red, green, blue = map(linear, rgb)
+            return red * 0.2126 + green * 0.7152 + blue * 0.0722
+
+        pairs = [
+            ("primary_fg", "primary"), ("brand", "paper"), ("title", "paper"),
+            ("body", "paper"), ("badge_fg", "badge_bg"), ("button_fg", "button"),
+            ("button_fg", "hover"), ("close_fg", "close_bg"),
+        ]
+        for kind in THEMES:
+            for night in (True, False):
+                colors = palette(kind, night)
+                colors["primary_hover"] = tuple(round(c * 0.92) for c in colors["primary"])
+                for fg, bg in [*pairs, ("primary_fg", "primary_hover")]:
+                    with self.subTest(kind=kind, night=night, colors=(fg, bg)):
+                        a, b = sorted((luminance(colors[fg]), luminance(colors[bg])))
+                        self.assertGreaterEqual((b + 0.05) / (a + 0.05), 4.5)
+
+    def test_system_colors_are_read_only_when_opening_an_automatic_card(self):
+        with patch("winreg.OpenKey") as open_key, patch("winreg.QueryValueEx", return_value=(0, 4)) as query:
+            self.assertFalse(night_mode("light"))
+            self.assertTrue(night_mode("dark"))
+            self.assertFalse(night_mode("unknown"))
+            open_key.assert_not_called()
+            item = popup._PopupInstance({"appearance": "auto", "kind": "goal"}, 0, 1)
+            self.assertTrue(item.night)
+            item.render()
+            item.update_progress()
+            item.hover_id = "__close__"
+            item.render()
+            self.assertEqual(query.call_count, 1)
+            query.return_value = (1, 4)
+            self.assertFalse(night_mode("auto"))
+            query.side_effect = PermissionError()
+            self.assertFalse(night_mode("auto"))
+
+    def test_light_and_dark_cards_share_action_positions(self):
+        buttons = [dict(id="done", label="Done", primary=True), dict(id="open", label="Tasks")]
+        for kind in THEMES:
             with self.subTest(kind=kind):
-                red, green, blue = map(linear, theme["badge_fg"])
-                luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722
-                self.assertGreaterEqual(1.05 / (luminance + 0.05), 4.5)
+                day, hits = popup.render_popup_image("Paper", "Discussion", kind, buttons, scale=1.25, lang="en")
+                night, same = popup.render_popup_image(
+                    "Paper", "Discussion", kind, buttons, scale=1.25, lang="en", night=True
+                )
+                self.assertEqual(day.size, night.size)
+                self.assertEqual(hits, same)
+                self.assertNotEqual(day.getpixel((100, 35)), night.getpixel((100, 35)))
 
     def test_popup_layout_and_cached_animation(self):
         buttons = [

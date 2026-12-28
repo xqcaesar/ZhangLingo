@@ -50,6 +50,7 @@ def exercise(root):
     server._acquire_single_instance = lambda: True
     tray.NAME = "ZhangLingoTest" + str(os.getpid())
     tray.gui.Shell_NotifyIcon = lambda *args: None
+    tray.desktop_icons.DesktopIcons.refresh = lambda self: None
     tray.is_autostart_enabled = lambda: False
     server.notices._push = lambda *args, **kwargs: True
     screentime._get_foreground_app = lambda: ("", "fixture.exe")

@@ -13,6 +13,8 @@ import win32con as con
 import win32gui as gui
 from win32com.shell import shell, shellcon
 
+import desktop_icons
+
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / "open.pyw"
 PYTHON = Path(sys.executable).with_name("pythonw.exe")
@@ -21,6 +23,7 @@ NAME = "ZhangLingoUnifiedTray17386"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VAL = "ZhangLingo"
 TRAY = con.WM_APP + 17
+REFRESH_ICONS = con.WM_APP + 18
 READY = gui.RegisterWindowMessage("TaskbarCreated")
 
 desktop_lnk = Path(shell.SHGetFolderPath(0, shellcon.CSIDL_DESKTOP, 0, 0)) / "ZhangLingo.lnk"
@@ -96,6 +99,7 @@ def notify(
     duration: float = 11.0,
     sound: bool = True,
     lang: str = "zh",
+    appearance: str = "light",
 ):
     try:
         import desktop_popup
@@ -109,10 +113,20 @@ def notify(
             duration=duration,
             sound=sound,
             lang=lang,
+            appearance=appearance,
         )
     except Exception:
         logging.exception("Native desktop card unavailable")
         return False
+
+
+def request_window_icons():
+    """Queue a refresh on the tray thread. Do not hold up a browser request."""
+    if handle:
+        try:
+            gui.PostMessage(handle, REFRESH_ICONS, 0, 0)
+        except gui.error:
+            logging.debug("Tray window unavailable", exc_info=True)
 
 
 def request_quit():
@@ -130,19 +144,35 @@ def install(on_refresh=None, on_quit=None):
     _on_quit = on_quit
 
     instance = api.GetModuleHandle(None)
-    sm_w = api.GetSystemMetrics(con.SM_CXSMICON) or 32
-    sm_h = api.GetSystemMetrics(con.SM_CYSMICON) or 32
-    ic = gui.LoadImage(0, str(ICON), con.IMAGE_ICON, sm_w, sm_h, con.LR_LOADFROMFILE)
+    icons = desktop_icons.DesktopIcons(ICON)
+    current_size = None
 
-    def add(hwnd):
+    def update(hwnd, add=False):
+        nonlocal current_size
+        size = desktop_icons.tray_size()
+        if not add and current_size == size:
+            return
+        icon = icons.load(size)
+        flags = gui.NIF_ICON | gui.NIF_MESSAGE | gui.NIF_TIP
         gui.Shell_NotifyIcon(
-            gui.NIM_ADD,
-            (hwnd, 1, gui.NIF_ICON | gui.NIF_MESSAGE | gui.NIF_TIP, TRAY, ic, "ZhangLingo · 英语突发与轻时监控"),
+            gui.NIM_ADD if add else gui.NIM_MODIFY,
+            (hwnd, 1, flags, TRAY, icon, "ZhangLingo · 英语突发与轻时监控"),
         )
+        current_size = size
 
     def dispatch(hwnd, msg, wp, lp):
-        if msg == READY:
-            add(hwnd)
+        global handle
+        if msg == READY or msg in desktop_icons.DISPLAY_MESSAGES:
+            try:
+                update(hwnd, add=msg == READY)
+            except (OSError, gui.error):
+                logging.debug("Tray icon update deferred", exc_info=True)
+            if msg != con.WM_SETTINGCHANGE:
+                icons.schedule(hwnd)
+        elif msg == REFRESH_ICONS:
+            icons.schedule(hwnd)
+        elif msg == con.WM_TIMER and icons.timer(hwnd, wp):
+            return 0
         elif msg == TRAY:
             if lp in (con.WM_LBUTTONUP, con.WM_USER + 5):
                 open_app()
@@ -182,10 +212,15 @@ def install(on_refresh=None, on_quit=None):
         elif msg == con.WM_ENDSESSION and wp or msg == con.WM_CLOSE:
             gui.DestroyWindow(hwnd)
         elif msg == con.WM_DESTROY:
+            handle = None
             try:
                 gui.Shell_NotifyIcon(gui.NIM_DELETE, (hwnd, 1))
             except Exception:
                 pass
+            try:
+                icons.close(hwnd)
+            except Exception:
+                logging.exception("Could not release desktop icons")
             if _on_quit:
                 try:
                     _on_quit()
@@ -204,8 +239,10 @@ def install(on_refresh=None, on_quit=None):
         gui.RegisterClass(wc)
     except Exception:
         pass
-    handle = gui.CreateWindow(NAME, "ZhangLingo Monitor", 0, 0, 0, 0, 0, 0, 0, instance, None)
-    add(handle)
+    with desktop_icons.aware():
+        handle = gui.CreateWindow(NAME, "ZhangLingo Monitor", 0, 0, 0, 0, 0, 0, 0, instance, None)
+        update(handle, add=True)
+        icons.schedule(handle)
     return gui.PumpMessages
 
 

@@ -1,3 +1,5 @@
+import { revealRows } from './motion.js';
+import { isNight } from './appearance.js';
 import { Globe } from '../globe.js';
 import { state, prefs, changePrefs, motion, listen } from './state.js';
 import { tr, headline, place, dual } from './i18n.js';
@@ -36,6 +38,7 @@ let globe,
   query = '',
   selected = null,
   hovered = null;
+let hoverText = '';
 let visibleCount = batch,
   lastFocus,
   activeLang,
@@ -46,6 +49,7 @@ const controls = () => `<div class="mapcontrols">
     ${small('Locate', tr('回到初始视角', 'Reset view'), 'id="home"')}</div>
   <div>${small('Plus', tr('放大', 'Zoom in'), 'id="plus"')}${small('Minus', tr('缩小', 'Zoom out'), 'id="minus"')}</div>
 </div>`;
+const avoidControls = () => globe?.avoid(all('#ticker,.mapcontrols,#guide .mascot,#guide span,.clouds i'));
 function drawChrome() {
   activeLang = prefs.langMode;
   const heading = tr('全球热榜', 'Trending', '全球热榜');
@@ -58,9 +62,10 @@ function drawChrome() {
     <button id="guide" data-help title="${esc(description)}" aria-label="${tr('拖动探索 · 操作指南', 'Drag to spin · Controls')}">
       ${mascot('map')}<span>${tr('拖动探索', 'Drag to spin')}${icon('CircleHelp')}</span>
     </button>`;
+  const searchTitle = tr('搜索动态 (/)', 'Search (/)');
   $('wireHead').innerHTML = `<div class="feed-title spread">
       <h1>${heading}${dual() ? '<span>Trending</span>' : ''}</h1>
-      <div class="row">${small('Search', tr('搜索动态 (/)', 'Search (/)'), 'id="searchBtn" aria-controls="searchbox"')}</div>
+      <button class="row" type="button" id="searchBtn" aria-controls="searchbox" aria-keyshortcuts="/" aria-label="${searchTitle}" title="${searchTitle}">${icon('Search')}<span>${tr('搜索', 'Search')}</span><kbd>/</kbd></button>
     </div>
     <div id="searchbox" class="row" hidden>${search('query', tr('搜索标题、地点或平台', 'Search news, places or sources'), query)}
       ${small('X', tr('关闭搜索', 'Close search'), 'id="endSearch"')}</div>
@@ -77,9 +82,11 @@ function drawChrome() {
     )}`;
   $('wire').setAttribute('aria-label', heading);
   searchMode(!!query || wasSearch, false);
+  avoidControls();
 }
 function applyGlobe() {
   if (!globe) return;
+  globe.setNight(isNight());
   globe.setGrid(prefs.grid);
   globe.setMotion(motion());
   globe.setAutoSpin(prefs.autoSpin);
@@ -90,25 +97,24 @@ function applyGlobe() {
 function hover(id, x, y) {
   if (hovered !== id) {
     hovered = id;
-    for (const node of all('.report', $('reports'))) node.classList.toggle('highlight', node.dataset.id === id);
+    const row = lookup.get(id);
+    hoverText = '';
+    if (row) {
+      const { main, sub } = headline(row);
+      hoverText = esc(main) + (sub ? `<span>${esc(sub)}</span>` : '');
+    }
+    const reports = $('reports');
+    reports.querySelector('.highlight')?.classList.remove('highlight');
+    if (row) reports.querySelector(`.report[data-id="${CSS.escape(id)}"]`)?.classList.add('highlight');
   }
-  const row = lookup.get(id);
-  if (!row) {
-    hideTip();
-    return;
-  }
-  const bounds = $('earth').getBoundingClientRect();
-  const t = headline(row);
-  showTip($('earth'), esc(t.main) + (t.sub ? `<span>${esc(t.sub)}</span>` : ''), {
-    x: x + bounds.left,
-    y: y + bounds.top,
-  });
+  if (!hoverText || id === null) hideTip();
+  else showTip($('earth'), hoverText, { x, y });
 }
 
 function initialize() {
   const root = $('world');
   root.innerHTML = `<section id="stage">
-      <div class="clouds"></div><div class="aura"></div>
+      <div class="clouds" aria-hidden="true"><i class="balloon"></i><i class="airmail"></i></div><div class="aura"></div>
       <canvas id="earth" tabindex="0"></canvas>
       <div id="mapTools"></div>
     </section>
@@ -122,6 +128,7 @@ function initialize() {
     onHover: hover,
     onSelect: (id) => openStory(id, $('earth')),
   });
+  avoidControls();
   $('earth').addEventListener('atlaserror', () =>
     warn(tr('地球纹理未加载，请刷新', 'Could not load the globe. Refresh to retry.')),
   );
@@ -130,6 +137,7 @@ function initialize() {
     if (next && next !== scope) {
       scope = next;
       filter(true);
+      revealRows($('reports'));
       const view = { china: [31, 108, 1.46], world: [26, -15, 1.02], hot: [28, 105, 1.06] }[scope];
       globe.flyTo(...view);
     } else if (story) openStory(story, button);
@@ -195,7 +203,7 @@ function showTicker() {
   target.classList.toggle('urgent', urgent);
   target.dataset.id = row.id;
   target.title = title;
-  target.innerHTML = `<span class="bulletin"><i class="dot"></i>${urgent ? tr('突发', 'Breaking') : tr('快讯', 'Latest')}</span>
+  target.innerHTML = `<span class="bulletin">${icon(urgent ? 'Radio' : 'RadioTower')}${urgent ? tr('突发', 'Breaking') : tr('快讯', 'Latest')}</span>
     <span class="ellipsis">${esc(title)}</span>${icon('ChevronRight')}`;
 }
 function more(focus) {
@@ -366,6 +374,7 @@ export function mapView(signal, target) {
     signal,
   );
   listen('prefs', applyGlobe, signal);
+  listen('appearance', applyGlobe, signal);
   listen(
     'minute',
     () => {

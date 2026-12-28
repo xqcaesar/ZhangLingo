@@ -1,3 +1,5 @@
+import { keepReadingPlace } from './readingPosition.js';
+import { readingButton } from './readingTools.js';
 import { listen, state } from './state.js';
 import { tr, headline, full, place, sourceName } from './i18n.js';
 import { $, esc, btn, blank, search, options, label, scene, delegate, replace, icon, stamp } from './ui.js';
@@ -9,10 +11,10 @@ import { stopSpeech } from './speech.js';
 
 let query = '',
   sort = 'saved';
-function savedEntry(item, i, mark) {
+function savedEntry(item, mark) {
   const title = headline(item);
   const date = item.savedAt ? tr('收藏于 ', 'Saved ') + full(item.savedAt) : '';
-  return `<article class="surface entry saved-entry">
+  return `<article class="surface entry saved-entry" data-reading-key="saved-${esc(item.id)}">
     <div class="row entry-meta"><div class="badge">${platformSvg(item.platform)}</div>
       <span class="ellipsis">${esc(sourceName(item.source))}</span>
       <span class="fill ellipsis">${esc(place(item.location, true))}</span>
@@ -43,7 +45,7 @@ function results() {
     $('libraryRows'),
     rows
       .slice(0, limit)
-      .map((item, i) => savedEntry(item, i, mark))
+      .map((item) => savedEntry(item, mark))
       .join('') +
       (rows.length > limit ? btn(tr('加载更多', 'Load more'), 'ChevronDown', 'id="savedMore"', 'text') : ''),
   );
@@ -74,14 +76,14 @@ function render() {
     </div>${scene('saved')}</div>`;
   const toolbar = `<div class="toolbar">
     ${search('savedSearch', tr('搜索收藏', 'Search saved stories'), query)}
-    <select id="savedOrder" ${label(tr('排序', 'Sort by'))}>${options(
+    <div class="row">${readingButton()}<select id="savedOrder" ${label(tr('排序', 'Sort by'))}>${options(
       [
         ['saved', tr('最近收藏', 'Newest saved')],
         ['old', tr('最早收藏', 'Oldest saved')],
         ['published', tr('最近发布', 'Latest published')],
       ],
       sort,
-    )}</select>
+    )}</select></div>
     </div><div id="libraryRows"></div>`;
   replace(
     $('reading'),
@@ -91,25 +93,30 @@ function render() {
 }
 export function savedView(signal) {
   const root = $('reading');
+  const updateLibrary = (change) => {
+    const restore = keepReadingPlace(root);
+    change();
+    restore?.();
+  };
   render();
   listen(
     'library',
     () => {
       stopSpeech();
-      render();
+      updateLibrary(render);
     },
     signal,
   );
   listen(
     'news',
     () => {
-      if (!root.querySelector('.speaking') && $('libraryRows')) results();
+      if (!root.querySelector('.speaking') && $('libraryRows')) updateLibrary(results);
     },
     signal,
   );
   if (!state.vocab && savedRows().length)
     loadGlossary().then(() => {
-      if (!signal.aborted && !root.querySelector('.speaking') && $('libraryRows')) results();
+      if (!signal.aborted && !root.querySelector('.speaking') && $('libraryRows')) updateLibrary(results);
     });
   delegate(
     root,

@@ -4,7 +4,11 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
-async function request(route, init, timeout) {
+async function request(route, init, timeout, previous) {
+  // Reuse only this request's own verified copy, even if another window
+  // changes the vocabulary or the user leaves the page while fetching.
+  const version = previous?.lexiconVersion;
+  if (version) init.headers = { ...init.headers, 'X-Lexicon-Version': version };
   const response = await fetch('/api/' + route, {
     cache: 'no-store',
     credentials: 'same-origin',
@@ -15,10 +19,15 @@ async function request(route, init, timeout) {
     const detail = await response.json().catch(() => ({}));
     throw new ApiError(response.status, detail.error);
   }
-  return response.json();
+  const data = await response.json();
+  if (version && version === data.lexiconVersion) {
+    data.all ??= previous.all;
+    data.daily ??= previous.daily;
+  }
+  return data;
 }
-export const get = (route) => request(route, {}, 15000);
-export const post = (route, body = {}) =>
+export const get = (route, previous) => request(route, {}, 15000, previous);
+export const post = (route, body = {}, previous) =>
   request(
     route,
     {
@@ -27,4 +36,5 @@ export const post = (route, body = {}) =>
       body: JSON.stringify(body),
     },
     route === 'vocab/stream' ? 600000 : 30000,
+    previous,
   );

@@ -1,5 +1,5 @@
 import { state, listen } from './state.js';
-import { tr, locale, dateLabel, full, short, en } from './i18n.js';
+import { tr, dateLabel, full, short } from './i18n.js';
 import {
   $,
   scene,
@@ -18,7 +18,9 @@ import {
   picked,
   warn,
 } from './ui.js';
-import { cstDay, addDays, monthGrid, monthStart, moveMonth } from './schedule.js';
+import { arrive, confirmTask, progressFrom, revealRows } from './motion.js';
+import { calendar } from './taskCalendar.js';
+import { cstDay, addDays, monthStart, moveMonth, calendarTarget } from './schedule.js';
 import {
   composer,
   bindComposer,
@@ -36,6 +38,7 @@ let lastCreated = '',
   showDone = false,
   pickedDay = '',
   month = '',
+  cursor = '',
   searching = false;
 const folded = new Set();
 const dayOf = (row) => row.dueAt?.slice(0, 10) || '';
@@ -66,9 +69,10 @@ function group(row) {
 function remaining(row) {
   if (!row.dueAt || row.done) return '';
   const s = Math.abs(row.remainingSec || 0);
-  const count = Math.max(1, Math.ceil(s / 60));
+  const rounded = row.overdue ? Math.floor : Math.ceil;
+  const count = Math.max(1, rounded(s / 60));
   const duration =
-    s >= 86400 ? Math.ceil(s / 86400) + tr(' 天', 'd') : s >= 3600 ? short(s) : count + tr(' 分钟', 'm');
+    s >= 86400 ? rounded(s / 86400) + tr(' 天', 'd') : s >= 3600 ? short(s) : count + tr(' 分钟', 'm');
   if (row.overdue) return tr('逾期 ' + duration, duration + ' overdue');
   return row.dueSoon ? tr(duration + '后', 'In ' + duration) : '';
 }
@@ -98,7 +102,7 @@ function taskMarkup(row) {
   const title = esc(row.title);
   const caption = tr('编辑', 'Edit') + ' ' + row.title;
   const done = row.done ? tr('恢复', 'Reopen') : tr('完成', 'Complete');
-  const ops = `<div class="task-ops row">
+  const ops = `<div class="task-ops row" role="group" aria-label="${title}">
     ${!row.done && row.dueAt ? small(shift ? 'BellOff' : 'Bell', shift ? tr('取消延后', 'Cancel snooze') : tr('30 分钟后提醒', 'Remind in 30 min'), `data-task-snooze="${id}" data-focus="alarm-${id}"`) : ''}
     ${small('SlidersHorizontal', tr('编辑', 'Edit'), `data-task-edit="${id}" data-focus="edit-${id}"`)}
     ${small('Trash2', tr('删除', 'Delete'), `data-task-del="${id}" data-focus="delete-${id}"`, 'danger')}
@@ -113,7 +117,7 @@ function taskMarkup(row) {
       ${metadata.map((s) => `<span>${s}</span>`).join('')}</div>
       ${
         goal
-          ? `<div class="goal-progress row"><div class="progress"><i style="width:${progress}%"></i></div>
+          ? `<div class="goal-progress row"><div class="progress" role="progressbar" aria-label="${title}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><i style="width:${progress}%"></i></div>
         <span>${progress}%</span>${row.done ? '' : `<button data-task-bump="${id}" data-focus="bump-${id}" ${label(tr('推进 20 个百分点', 'Advance 20 points'))}>+20%</button>`}</div>`
           : ''
       }
@@ -159,59 +163,6 @@ function listMarkup(data) {
     .join('');
 }
 
-function calendar(data) {
-  const today = cstDay();
-  const heading = new Date(month + 'T12:00:00').toLocaleString(locale(), { year: 'numeric', month: 'long' });
-  const counts = new Map();
-  for (const row of data.tasks) {
-    if (row.done || !row.dueAt) continue;
-    const day = dayOf(row);
-    if (!counts.has(day)) counts.set(day, []);
-    counts.get(day).push(row);
-  }
-  const start = monthStart(month);
-  const days = monthGrid(start)
-    .map((day) => {
-      const rows = counts.get(day) || [];
-      const spots = [...new Set(rows.map((r) => (r.overdue ? 'due' : r.kind)))].slice(0, 3);
-      const description =
-        dateLabel(day, true, true) + ' · ' + tr(rows.length + ' 项待办', rows.length + ' pending');
-      return `<button data-day="${day}" data-focus="day-${day}" class="${monthStart(day) !== start ? 'adjacent' : ''}"
-      ${today === day ? 'aria-current="date"' : ''} ${picked(pickedDay === day)} ${label(description)}>
-      ${Number(day.slice(-2))}<span>${spots.map((k) => `<i class="kind-${esc(k)}"></i>`).join('')}</span></button>`;
-    })
-    .join('');
-  const labels = en() ? ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] : [...'一二三四五六日'];
-  const tasks = pickedDay
-    ? counts.get(pickedDay) || []
-    : data.tasks.filter((r) => r.dueAt && !r.done && !r.overdue).slice(0, 3);
-  return `<div class="surface calendar">
-    <div class="spread"><h2>${esc(heading)}</h2><div class="row">
-      ${small('ChevronLeft', tr('上月', 'Previous month'), 'id="prevMonth"')}
-      ${btn(tr('今天', 'Today'), '', 'id="thisMonth"', 'text mini')}
-      ${small('ChevronRight', tr('下月', 'Next month'), 'id="nextMonth"')}</div></div>
-    <div class="month-grid">${labels.map((d) => `<span>${d}</span>`).join('')}${days}</div>
-    <div class="calendar-key">${kinds()
-      .map(([k, name]) => `<span><i class="kind-${k}"></i>${name}</span>`)
-      .join('')}</div>
-    </div>
-    <section class="surface agenda">
-      <div class="spread"><h2>${pickedDay ? esc(dateLabel(pickedDay, false, true)) : tr('接下来', 'Up next')}</h2>
-        ${pickedDay ? small('Plus', tr('添加到当天', 'Add for this day'), 'id="addOnDay"') : ''}</div>
-      ${
-        tasks
-          .map(
-            (
-              row,
-            ) => `<button class="agenda-row kind-${esc(row.kind)}" data-task-edit="${esc(row.id)}" data-focus="agenda-${esc(row.id)}">
-        <i class="dot"></i><span class="fill ellipsis">${esc(row.title)}</span>
-        <time>${esc(dueLabel(row.dueAt))}</time></button>`,
-          )
-          .join('') || `<p class="hint">${tr('暂无安排', 'Nothing scheduled')}</p>`
-      }
-    </section>`;
-}
-
 function toolbar() {
   const row = $('taskToolbarWrap');
   replace(
@@ -252,14 +203,41 @@ function update() {
     if (created) folded.delete(group(created));
   }
   replace($('taskListWrap'), listMarkup(data));
-  replace($('schedule'), calendar(data));
+  renderCalendar(data);
+}
+function renderCalendar(data) {
+  if (data) replace($('schedule'), calendar(data, month, pickedDay, cursor));
+}
+function showPlanner(open) {
+  $('calendarToggle').setAttribute('aria-expanded', String(open));
+  if (open) {
+    $('schedule').scrollIntoView({ block: 'nearest' });
+    $('schedule').querySelector('[data-day][tabindex="0"]')?.focus({ preventScroll: true });
+  } else $('calendarToggle').focus();
+}
+function navigateCalendar(e) {
+  if (!e.target.dataset.day || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const day = calendarTarget(e.target.dataset.day, e.key);
+  if (!day) return;
+  e.preventDefault();
+  cursor = day;
+  if (monthStart(day) !== month) {
+    month = monthStart(day);
+    renderCalendar(state.tasks);
+  } else e.target.tabIndex = -1;
+  const next = $('schedule').querySelector(`[data-day="${day}"]`);
+  if (next) {
+    next.tabIndex = 0;
+    next.focus();
+  }
 }
 function draw() {
   month = month || monthStart(cstDay());
   $('reading').innerHTML = `<div class="sheet task-sheet">
     <div class="hero">
       <div class="hero-copy">
-        <div class="kicker" id="taskDate">${icon('CalendarDays')}${esc(dateLabel(cstDay(), true, true))}</div>
+        <div class="kicker task-date"><span class="row" id="taskDate">${icon('CalendarDays')}${esc(dateLabel(cstDay(), true, true))}</span>
+        <button id="calendarToggle" aria-expanded="false" aria-controls="schedule">${tr('日历', 'Calendar')}${icon('ChevronDown')}</button></div>
         <h1>${tr('清单与日程', 'Tasks & schedule')}</h1>
         <div class="task-stats" id="taskStatLine"></div>
       </div>
@@ -293,6 +271,10 @@ function handleAction(button) {
   const { tfilter, fold, day, taskDel, taskEdit, taskSnooze, taskBump, taskToggle } = button.dataset;
   const id = taskDel || taskEdit || taskSnooze || taskBump || taskToggle;
   const name = button.id;
+  if (name === 'calendarToggle' || name === 'closePlanner') {
+    showPlanner(name === 'calendarToggle' && button.getAttribute('aria-expanded') === 'false');
+    return;
+  }
   if (name === 'taskSearchBtn' || name === 'taskSearchEnd') {
     showSearch(name === 'taskSearchBtn' && !searching);
     return;
@@ -336,13 +318,19 @@ function handleAction(button) {
     if (folded.has(fold)) folded.delete(fold);
     else folded.add(fold);
   } else if (day) {
+    cursor = day;
     pickedDay = pickedDay === day ? '' : day;
     month = monthStart(day);
   } else if (name === 'clearDay') pickedDay = '';
-  else if (name === 'prevMonth' || name === 'nextMonth') month = moveMonth(month, name === 'prevMonth' ? -1 : 1);
-  else if (name === 'thisMonth') {
+  else if (name === 'prevMonth' || name === 'nextMonth') {
+    cursor = '';
+    month = moveMonth(month, name === 'prevMonth' ? -1 : 1);
+    renderCalendar(state.tasks);
+    arrive($('schedule'), name === 'prevMonth' ? -1 : 1);
+    return;
+  } else if (name === 'thisMonth') {
     month = monthStart(cstDay());
-    pickedDay = '';
+    cursor = pickedDay = '';
   } else if (name === 'toggleDoneTasks') showDone = !showDone;
   else if (name === 'resetTasks') {
     pickedDay = '';
@@ -351,14 +339,29 @@ function handleAction(button) {
   } else return;
   toolbar();
   update();
-  if (day && innerWidth < 850) $('taskToolbarWrap').scrollIntoView({ block: 'start' });
+  if (tfilter) revealRows($('taskListWrap').querySelector('.surface:not([hidden])'));
+  if (day && $('calendarToggle').offsetWidth) {
+    $('calendarToggle').setAttribute('aria-expanded', 'false');
+    $('taskToolbarWrap').scrollIntoView({ block: 'start' });
+    ($('clearDay') || $('calendarToggle')).focus({ preventScroll: true });
+  }
 }
 export function tasksView(signal, target) {
   draw();
   listen(
     'tasks',
-    () => {
+    (action) => {
+      const info = action?.path === 'tasks/update' ? action.body : null;
+      const id = info?.id || state.tasks.createdId;
+      const row = () => id && $('taskListWrap').querySelector('[data-task-id="' + CSS.escape(id) + '"]');
+      const meter = () => row()?.querySelector('.goal-progress i');
+      const width = info && meter()?.style.width;
+      if (info?.done && byId(id)?.done) confirmTask(row()?.querySelector('.tickbox'));
       update();
+      if (action && id) {
+        if (info?.progress !== undefined) progressFrom(meter(), width);
+        else if (!info || info.done === false) arrive(row());
+      }
       // Resolve a reminder against the new snapshot, never an editor's stale cache.
       if (target) {
         const row = byId(target);
@@ -377,6 +380,7 @@ export function tasksView(signal, target) {
     signal,
   );
   delegate($('reading'), 'click', 'button', handleAction, signal);
+  $('schedule').addEventListener('keydown', navigateCalendar, { signal });
   const searchInput = (event) => {
     if (event.isComposing || !state.tasks) return;
     query = $('taskSearch').value;
@@ -387,6 +391,10 @@ export function tasksView(signal, target) {
     'keydown',
     (e) => {
       if ($('dialog').open || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && $('closePlanner')?.offsetWidth) {
+        showPlanner(false);
+        return;
+      }
       if (e.key === 'Escape' && searching) {
         showSearch(false);
         return;

@@ -10,30 +10,31 @@
 }
 #bar,
 #status {
-  background: white;
+  background: var(--paper);
   padding-inline: var(--pad);
   z-index: 3;
 }
 #bar {
-  gap: clamp(12px, 2.4vw, 46px);
+  gap: clamp(14px, 2.65vw, 50px);
+  box-shadow: 0 4px 16px #1b436809;
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  gap: 3px;
+  gap: 9px;
   flex: none;
   color: var(--ink);
-  font-size: clamp(20px, 1.6vw, 25px);
+  font-size: clamp(21px, 1.72vw, 26px);
   font-weight: 800;
   letter-spacing: -0.055em;
-  margin-left: -9px;
+  margin-left: -5px;
   border-radius: 12px;
 }
 .brand b {
-  color: #05847d;
+  color: var(--brand);
 }
 .brand img {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   transition: transform 0.3s var(--pop);
   margin-right: -2px;
 }
@@ -41,21 +42,21 @@
   transform: rotate(-10deg) translateY(-2px);
 }
 #nav {
-  gap: clamp(5px, 0.7vw, 15px);
+  gap: clamp(5px, 0.85vw, 17px);
   min-width: 0;
 }
 #nav > a {
-  gap: 7px;
+  gap: 9px;
   justify-content: center;
-  border-radius: 14px;
-  color: var(--muted);
-  font-weight: 800;
-  padding: 0 clamp(10px, 0.9vw, 19px);
-  height: 45px;
+  border-radius: 16px;
+  color: var(--text);
+  padding: 0 clamp(9px, 0.86vw, 20px);
+  height: 50px;
   position: relative;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 16px;
   border: 1px solid transparent;
+  font-weight: 750;
   line-height: 1.23;
 }
 #nav > a > span:first-of-type {
@@ -63,7 +64,7 @@
   flex-direction: column;
 }
 #nav .alt {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.01em;
   margin-top: 1px;
@@ -74,9 +75,11 @@
   color: var(--ink);
 }
 #nav a[aria-current] {
-  background: var(--pale);
+  background: linear-gradient(var(--mist), var(--pale));
   border-color: var(--tint);
-  box-shadow: 0 3px 0 var(--tint);
+  box-shadow:
+    inset 0 1px var(--shine),
+    0 3px 0 var(--tint);
   color: var(--accent);
 }
 #nav a[aria-current] .alt {
@@ -87,8 +90,8 @@
   box-shadow: none;
 }
 .nav-art {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   flex: none;
   transition: transform 0.24s var(--pop);
 }
@@ -97,18 +100,18 @@
 }
 #navTasksBadge {
   position: absolute;
-  top: -5px;
-  right: -4px;
+  top: -4px;
+  right: -3px;
   background: #db4751;
   color: white;
-  min-width: 19px;
-  height: 19px;
+  min-width: 20px;
+  height: 20px;
   border-radius: 12px;
   padding: 0 4px;
-  border: 2px solid white;
+  border: 2px solid var(--paper);
   text-align: center;
-  font-size: 10.5px;
-  line-height: 15px;
+  font-size: 11px;
+  line-height: 16px;
   font-weight: 800;
 }
 #tools {
@@ -118,13 +121,13 @@
 }
 #tools .lang {
   margin-right: 10px;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 4px;
 }
 .lang button {
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 10px;
-  min-height: 28px;
+  min-height: 30px;
   border-radius: 9px;
 }
 .lang button[aria-pressed='true'] {
@@ -136,7 +139,7 @@
   right: 6px;
   top: 6px;
   background: #04b487;
-  border: 1px solid white;
+  border: 1px solid var(--paper);
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -154,7 +157,7 @@
   background: var(--line);
 }
 #quitBtn:hover {
-  background: #fff0ee;
+  background: var(--warning-bg);
   color: var(--red);
 }
 #main,
@@ -164,7 +167,53 @@
   min-height: 0;
   outline: 0;
 }
+/* Static fallback also works if the app's entire module graph is unavailable. */
+#startup {
+  height: 100%;
+  overflow: auto;
+  justify-content: safe center;
+  padding-block: 22px;
+  background: radial-gradient(ellipse at 50% 44%, var(--mist), transparent 70%);
+}
+#startup h1 {
+  font-size: calc(20px + var(--copy-step, 0px));
+  font-weight: 800;
+  color: var(--ink);
+}
+#startup p {
+  margin: 6px auto 0;
+  font-size: calc(14px + var(--copy-step, 0px));
+}
+#startupRetry {
+  min-height: 44px;
+  min-width: 116px;
+}
+.startup-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--pale);
+}
+.startup-mark::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 3px solid transparent;
+  border-top-color: var(--bright);
+  border-radius: 50%;
+  animation: spin 1.25s linear infinite;
+}
+#startup[data-failed] .startup-mark::after {
+  display: none;
+}
 #reading {
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--pale) 42%, var(--bg)), transparent min(405px, 60%)),
+    var(--bg);
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding: 18px;
@@ -173,7 +222,7 @@
   border-top: 1px solid var(--line);
   gap: 16px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -224,7 +273,7 @@
   animation: enter 0.27s var(--spring);
 }
 .surface {
-  background: #fff;
+  background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   border-radius: var(--radius);
@@ -235,24 +284,27 @@
   position: relative;
   overflow: hidden;
   border-radius: calc(var(--radius) + 4px);
-  background: linear-gradient(105deg, var(--mist), var(--pale) 75%);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--mist) 85%, var(--paper)), var(--pale) 68%);
   border: 1px solid var(--tint);
   display: flex;
   align-items: center;
   min-height: 174px;
   padding: 24px 32px;
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--tint) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--shine),
+    0 2px 0 color-mix(in srgb, var(--tint) 72%, transparent),
+    0 7px 17px #1e386805;
 }
 .hero-copy {
   min-width: 0;
   z-index: 1;
-  max-width: 68%;
+  max-width: 56%;
   pointer-events: auto;
 }
 .kicker {
   font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.055em;
+  font-weight: 720;
+  letter-spacing: 0.035em;
   color: var(--accent);
   margin-bottom: 6px;
   display: flex;
@@ -271,46 +323,153 @@
 .hero .actions {
   margin-top: 17px;
 }
-.scene {
-  width: min(49%, 534px);
-  height: 100%;
+/* Each sprite lives in its own 512px square. Optical offsets center the
+   different poses without touching adjacent cells in the 1536x1024 sheet. */
+.mascot {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  aspect-ratio: 1;
+  user-select: none;
+  transform-origin: 50% 82%;
+}
+.mascot img {
+  /* An image element keeps smooth minification in Edge at small sizes. */
+  width: 300%;
+  height: 200%;
+  max-width: none;
   position: absolute;
+  top: var(--y, 0%);
+  left: var(--x, -2.6%);
+  pointer-events: none;
+}
+[data-actor='brief'] {
+  --x: -102%;
+}
+[data-actor='words'] {
+  --x: -199%;
+}
+[data-actor='tasks'] {
+  --x: 0%;
+  --y: -100%;
+}
+[data-actor='time'] {
+  --x: -96.5%;
+  --y: -100%;
+}
+[data-actor='saved'] {
+  --x: -197%;
+  --y: -100%;
+}
+body[data-theme='words'] {
+  --scene: url(../art/words.webp);
+}
+:root[data-night] body[data-theme='words'] {
+  --scene: url(../art/words-night.webp);
+}
+body[data-theme='brief'] {
+  --scene: url(../art/brief.webp);
+}
+:root[data-night] body[data-theme='brief'] {
+  --scene: url(../art/brief-night.webp);
+}
+body[data-theme='tasks'] {
+  --scene: url(../art/tasks.webp);
+}
+:root[data-night] body[data-theme='tasks'] {
+  --scene: url(../art/tasks-night.webp);
+}
+body[data-theme='saved'] {
+  --scene: url(../art/saved.webp);
+}
+:root[data-night] body[data-theme='saved'] {
+  --scene: url(../art/saved-night.webp);
+}
+body[data-theme='time'] {
+  --scene: url(../art/time.webp);
+}
+:root[data-night] body[data-theme='time'] {
+  --scene: url(../art/time-night.webp);
+}
+.scene {
+  --anchor: 65%;
+  --floor: 8%;
+  --size: min(32cqw, 86cqh);
+  --fade: 34%;
+  position: absolute;
+  container-type: size;
+  width: min(54%, 665px);
+  height: 100%;
   right: 0;
   bottom: 0;
   z-index: -1;
   pointer-events: none;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  mask-image: linear-gradient(to right, transparent, #000 31%);
 }
-body[data-theme='tasks'] .scene {
-  background-image: url(../art/sky-tasks.svg);
+/* Fade the plate independently so the mascot stays sharp in narrow windows. */
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--scene) var(--anchor) center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent var(--clear, 4%), #000 var(--fade));
 }
-body[data-theme='words'] .scene {
-  background-image: url(../art/sky-words.svg);
+:where(body[data-theme='brief']) .scene {
+  --anchor: 68%;
+  --floor: 6%;
+  --size: min(33cqw, 87cqh);
 }
-body[data-theme='brief'] .scene {
-  background-image: url(../art/sky-brief.svg);
+:where(body[data-theme='time']) .scene {
+  --floor: 9%;
 }
-body[data-theme='time'] .scene {
-  background-image: url(../art/sky-time.svg);
+:where(body[data-theme='tasks']) .scene {
+  --anchor: 64%;
+  --size: min(31cqw, 91cqh);
+  --floor: 5%;
 }
-body[data-theme='saved'] .scene {
-  background-image: url(../art/sky-saved.svg);
+:where(body[data-theme='saved']) .scene {
+  --anchor: 65%;
+  --floor: 6%;
+  --size: min(31cqw, 85cqh);
+}
+:root[data-night] .scene .mascot {
+  filter: brightness(0.9) drop-shadow(0 0 3px #aedaff44) drop-shadow(2px 6px 4px #14072558);
+}
+@media (min-width: 671px) and (max-width: 980px) {
+  .hero-copy {
+    max-width: 62%;
+  }
+  .scene {
+    width: 46%;
+    --clear: 16%;
+    --fade: 48%;
+    --size: min(45cqw, 84cqh);
+  }
+}
+/* Ground the character independently from the landscape. */
+.scene::before {
+  content: '';
+  position: absolute;
+  width: calc(var(--size) * 0.93);
+  height: calc(var(--size) * 0.13);
+  left: var(--anchor);
+  translate: -46% 24%;
+  bottom: var(--floor);
+  background: radial-gradient(ellipse, #2f17435e, #44337518 50%, transparent 70%);
+  mix-blend-mode: multiply;
 }
 .scene .mascot {
+  width: var(--size);
   position: absolute;
-  bottom: 6%;
-  height: 86%;
-  width: 44%;
-  object-fit: contain;
-  left: 39%;
-  filter: drop-shadow(0 8px 5px #26436b15);
-  transform-origin: bottom center;
+  bottom: var(--floor);
+  left: var(--anchor);
+  translate: -50%;
+  filter: drop-shadow(2px 5px 4px #37235316);
   pointer-events: auto;
 }
 .scene .mascot:hover {
-  animation: wag 0.52s var(--spring);
+  animation: wag 0.54s var(--spring);
 }
 .toolbar {
   display: flex;
@@ -411,7 +570,7 @@ dialog.compact {
   overflow: hidden;
   max-height: calc(100dvh - 36px);
   border-radius: inherit;
-  background: #fff;
+  background: var(--paper);
 }
 .dialog-head {
   padding: 15px 19px 15px 18px;
@@ -421,14 +580,14 @@ dialog.compact {
 .dialog-head h2 {
   font-size: 20px;
 }
-.dialog-head img {
+.dialog-head .mascot {
   width: 55px;
   height: 55px;
   flex: none;
 }
 #dismiss {
   margin-left: auto;
-  background: white;
+  background: var(--paper);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 50%;
@@ -440,10 +599,11 @@ dialog.compact {
   border-color: var(--tint);
 }
 .dialog-body {
+  --dialog-gutter: 26px;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 21px 26px 26px;
+  padding: 21px var(--dialog-gutter) var(--dialog-gutter);
   font-size: 14px;
 }
 .dialog-body h3,
@@ -487,6 +647,39 @@ dialog.compact {
 .dialog-actions .btn {
   min-width: 78px;
 }
+/* Keep form actions reachable when the content is taller than the window. */
+@media (min-height: 520px) {
+  .dialog-body:has(.dialog-actions) {
+    scroll-padding-block: 12px 109px;
+  }
+  .dialog-actions:last-child {
+    position: sticky;
+    z-index: 1;
+    bottom: calc(-1 * var(--dialog-gutter));
+    margin-inline: calc(-1 * var(--dialog-gutter));
+    margin-bottom: calc(-1 * var(--dialog-gutter));
+    padding: 15px var(--dialog-gutter) 20px;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+}
+@media (max-height: 760px) {
+  .dialog-head {
+    padding-block: 10px;
+  }
+  .dialog-head .mascot {
+    width: 44px;
+    height: 44px;
+  }
+  .dialog-body {
+    padding-top: 15px;
+    --dialog-gutter: 20px;
+  }
+  .dialog-actions:last-child {
+    padding-block: 12px 16px;
+  }
+}
+
 .source-row {
   font-weight: 650;
   font-size: 13px;
@@ -578,7 +771,7 @@ dialog.compact {
     0 3px 0 var(--tint),
     0 8px 36px #11284420;
   border-radius: 19px;
-  background: linear-gradient(105deg, var(--mist), white 70%);
+  background: linear-gradient(105deg, var(--mist), var(--paper) 70%);
 }
 .dock-card .mascot {
   width: 54px;
@@ -626,7 +819,26 @@ dialog.compact {
   border: 1px solid var(--tint);
   box-shadow: 0 4px 16px #192d4814;
 }
-@media (max-width: 1250px) {
+@media (max-width: 1330px) {
+  .nav-art {
+    width: 28px;
+    height: 28px;
+  }
+  .lang button {
+    font-size: 12px;
+    padding-inline: 9px;
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 47px;
+    height: 47px;
+  }
+  #nav > a {
+    height: 46px;
+  }
   #bar {
     gap: 15px;
   }
@@ -742,8 +954,8 @@ dialog.compact {
     min-width: 0;
   }
   #nav .nav-art {
-    width: 22px;
-    height: 22px;
+    width: 25px;
+    height: 25px;
   }
   #nextBrief,
   #status .line,
@@ -757,18 +969,20 @@ dialog.compact {
     padding: 18px 20px;
     min-height: 138px;
   }
-  .scene {
-    right: 0;
-    width: 42%;
+  .hero-copy {
+    max-width: 65%;
   }
-  .scene .mascot {
-    height: 76%;
-    width: 59%;
-    left: 26%;
-    bottom: 13%;
+  .scene {
+    width: 40%;
+    --size: min(56cqw, 76cqh);
+    --anchor: 62%;
+    --floor: 9%;
+    --clear: 10%;
+    --fade: 41%;
   }
   .dialog-body {
-    padding: 18px;
+    --dialog-gutter: 18px;
+    padding-top: 18px;
   }
   .tabline {
     gap: 16px;
@@ -814,26 +1028,28 @@ dialog.compact {
     font-size: 12px;
   }
   .scene {
-    background-image: none !important;
-    width: 94px;
-    height: 94px;
-    right: 4px;
-    bottom: auto;
-    top: 4px;
-    mask-image: none;
+    width: clamp(130px, 38%, 170px);
+    height: 90px;
+    inset: 0 0 auto auto;
+    --anchor: 65%;
+    --size: min(56cqw, 84cqh);
+    --floor: 8%;
+    --fade: 48%;
   }
-  .scene .mascot {
-    height: 100%;
-    width: 100%;
-    left: 0;
-    bottom: 0;
+  .scene::after {
+    mask-image:
+      linear-gradient(to right, transparent 23%, #000 51%), linear-gradient(to top, transparent, #000 38%);
+    mask-composite: intersect;
+  }
+  .hero .kicker {
+    max-width: calc(100% - 76px);
   }
   .hero h1 {
-    max-width: calc(100% - 74px);
+    max-width: calc(100% - 80px);
     font-size: 24px;
   }
   .hero p {
-    max-width: calc(100% - 70px);
+    max-width: calc(100% - 80px);
   }
   .toolbar {
     margin: 18px 0 13px;
@@ -841,7 +1057,7 @@ dialog.compact {
   .dialog-head {
     padding: 11px 15px;
   }
-  .dialog-head img {
+  .dialog-head .mascot {
     width: 42px;
     height: 42px;
   }
@@ -860,10 +1076,12 @@ dialog.compact {
 }
 @media (max-width: 406px) {
   .brand {
+    gap: 6px;
     font-size: 17px;
   }
   .brand img {
-    width: 42px;
+    width: 39px;
+    height: 39px;
   }
   .lang button {
     padding-inline: 6px;
@@ -882,11 +1100,15 @@ dialog.compact {
 }
 @media (max-height: 740px) and (min-width: 851px) {
   :root {
-    --bar: 62px;
+    --bar: 66px;
     --foot: 34px;
   }
   #nav > a {
     height: 41px;
+  }
+  .brand img {
+    width: 45px;
+    height: 45px;
   }
   .sheet {
     padding-top: 18px;
@@ -945,7 +1167,7 @@ dialog.compact {
   }
   #navTasksBadge {
     top: -2px;
-    right: 0;
+    right: max(-2px, 50% - 28px);
   }
   .brand {
     display: none;
@@ -959,7 +1181,12 @@ dialog.compact {
 }
 @media (max-height: 520px) and (max-width: 565px) {
   #nav a > span:first-of-type {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
   }
   #tools .lang button {
     padding-inline: 5px;

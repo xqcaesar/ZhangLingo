@@ -4,6 +4,7 @@ import { zh, en, tr, lookup } from './i18n.js';
 import { WORD_ZH } from './names.js';
 import { esc, modal, btn, report, closeModal, toast } from './ui.js';
 import { audioButton } from './speech.js';
+import { cutWord } from './motion.js';
 import { playSfx } from './effects.js';
 
 export const mastered = (term) => state.vocab?.mastered.includes(term) ?? false;
@@ -91,8 +92,13 @@ export function wordPopup(key) {
       }
       playSfx('ding');
     }
-    if (button.isConnected) closeModal();
-    toast(done ? tr('已撤销熟记', 'Marked as new') : tr('已标记为熟记', 'Marked as known'));
+    const finish = () => {
+      if (!button.isConnected || !dialog.open || state.closed) return;
+      closeModal();
+      toast(done ? tr('已撤销熟记', 'Marked as new') : tr('已标记为熟记', 'Marked as known'));
+    };
+    if (button.isConnected && dialog.open && (done || !cutWord(dialog.querySelector('#dialogTitle'), null, finish)))
+      finish();
   };
 }
 let pending;

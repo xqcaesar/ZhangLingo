@@ -2,39 +2,47 @@
 @font-face {
   font-family: Nunito;
   src: url(nunito.woff2) format('woff2');
-  font-weight: 500 800;
+  font-weight: 200 1000;
   font-display: swap;
+}
+/* Han and full-width punctuation only, preserving Nunito's Latin metrics. */
+@font-face {
+  font-family: 'ZL Han';
+  src: url(han.woff2) format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3000-303F, U+3400-9FFF, U+FF01-FF60;
 }
 :root {
   color-scheme: light;
-  --font: Nunito, 'Segoe UI Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
-  --ink: #192d48;
-  --text: #374e69;
-  --muted: #556980;
+  --font: Nunito, 'ZL Han', 'Segoe UI Variable', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+  --ink: #172d4a;
+  --text: #364f6e;
+  --muted: #526782;
   --quiet: #5f7087;
-  --line: #dfe7ef;
+  --line: #dfe7f2;
   --stroke: #cbd8e5;
   --wash: #f1f5f9;
-  --bg: #f5f8fc;
+  --bg: #f6f8fc;
   --red: #bf3546;
   --orange: #aa5410;
   --green: #0c7856;
   --pad: clamp(16px, 2.1vw, 38px);
-  --bar: 74px;
+  --bar: 80px;
   --foot: 40px;
   --radius: 21px;
   --spring: cubic-bezier(0.2, 0.84, 0.32, 1);
   --pop: cubic-bezier(0.31, 1.6, 0.6, 1);
-  --shadow: 0 2px 1px rgba(33, 57, 92, 0.035), 0 6px 18px rgba(33, 57, 92, 0.025);
+  --shadow: 0 2px 2px #1d437408, 0 7px 22px #1f416c07;
 }
 :root,
 [data-theme='map'] {
-  --accent: #037877;
+  --accent: #00736d;
   --primary: #008078;
   --lip: #005d5c;
   --bright: #14b8ae;
-  --pale: #e1f8f5;
-  --tint: #b4ede5;
+  --pale: #daf8f2;
+  --tint: #9ceadd;
   --mist: #f3fcfb;
 }
 [data-theme='brief'] {
@@ -48,9 +56,9 @@
 }
 [data-theme='words'] {
   --accent: #6740c4;
-  --primary: #7242db;
+  --primary: #7441dc;
   --lip: #5224ac;
-  --bright: #9764ed;
+  --bright: #925cf1;
   --pale: #f0ebff;
   --tint: #dcd0ff;
   --mist: #f8f6ff;
@@ -85,7 +93,7 @@
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: #cad6e3 transparent;
+  scrollbar-color: var(--track) transparent;
 }
 [hidden] {
   display: none !important;
@@ -115,7 +123,7 @@ body {
   grid-template-columns: 100%;
   background: var(--bg);
   color: var(--text);
-  font: 550 15px/1.55 var(--font);
+  font: 510 15px/1.58 var(--font);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -137,7 +145,7 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 button {
-  font-weight: 750;
+  font-weight: 710;
 }
 button,
 a,
@@ -175,7 +183,7 @@ textarea,
 .search {
   max-width: 100%;
   min-width: 0;
-  background: #fff;
+  background: var(--control);
   color: var(--ink);
   border: 1.5px solid var(--stroke);
   border-radius: 12px;
@@ -227,7 +235,7 @@ h4,
 strong,
 b {
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 780;
 }
 h1,
 h2,
@@ -237,7 +245,7 @@ h4 {
   text-wrap: pretty;
 }
 h1 {
-  font-size: clamp(26px, 2.25vw, 38px);
+  font-size: clamp(27px, 2.4vw, 38px);
   letter-spacing: -0.025em;
 }
 h2 {
@@ -332,7 +340,7 @@ img {
   position: fixed;
   top: 8px;
   left: 12px;
-  background: white;
+  background: var(--control);
   padding: 7px 14px;
   z-index: 50;
 }
@@ -346,17 +354,17 @@ img {
 }
 .live {
   background: #1aba82;
-  box-shadow: 0 0 0 4px #d7f7ec;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #1aba82 18%, var(--paper));
 }
 .off {
   background: #ef9230;
-  box-shadow: 0 0 0 4px #fff0d8;
+  box-shadow: 0 0 0 4px color-mix(in srgb, #ef9230 18%, var(--paper));
 }
 .link {
   display: inline-flex;
   gap: 3px;
   color: var(--accent);
-  font-weight: 750;
+  font-weight: 710;
   overflow-wrap: anywhere;
 }
 .link:hover {
@@ -388,11 +396,11 @@ img {
 }
 .square.danger:hover,
 .btn.text.danger:hover {
-  background: #ffebee;
+  background: var(--warning-bg);
   color: var(--red);
 }
 .square.saved {
-  color: #b85a04;
+  color: var(--amber);
 }
 .square.saved .icon {
   fill: #ffca55;
@@ -407,11 +415,13 @@ img {
   font-size: 14px;
   line-height: 1.4;
   white-space: nowrap;
-  font-weight: 750;
+  font-weight: 710;
   color: var(--text);
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 0 var(--line);
+  background: var(--control);
+  border-radius: 13px;
+  box-shadow:
+    0 2px 0 var(--line),
+    0 3px 5px #2c4c7305;
 }
 .btn .icon {
   width: 17px;
@@ -428,10 +438,12 @@ img {
 }
 .btn.main,
 .btn.danger:not(.text) {
-  background: var(--primary);
+  background: linear-gradient(175deg, color-mix(in srgb, var(--primary) 95%, white), var(--primary) 85%);
   border-color: var(--primary);
   color: white;
-  box-shadow: 0 3px 0 var(--lip);
+  box-shadow:
+    inset 0 1px #ffffff2e,
+    0 3px 0 var(--lip);
 }
 .btn.main:hover:not(:disabled),
 .btn.danger:hover:not(:disabled):not(.text) {
@@ -501,10 +513,10 @@ a.btn:active {
 }
 .segment button:hover:not([aria-pressed='true']) {
   color: var(--ink);
-  background: #e5edf5;
+  background: var(--hover);
 }
 .segment button[aria-pressed='true'] {
-  background: white;
+  background: var(--raised);
   color: var(--accent);
   box-shadow:
     0 1px 4px #203c601e,
@@ -542,7 +554,7 @@ kbd {
   padding: 2px 6px;
   border: 1px solid var(--stroke);
   box-shadow: 0 1px var(--stroke);
-  background: white;
+  background: var(--control);
   border-radius: 6px;
   color: var(--muted);
 }
@@ -553,7 +565,7 @@ input[type='checkbox']:not(.switch) {
   flex: none;
   display: inline-grid;
   place-items: center;
-  background: white;
+  background: var(--control);
   border: 2px solid #8395ae;
   border-radius: 6px;
   transition:
@@ -564,7 +576,7 @@ input[type='checkbox']:not(.switch):hover {
   border-color: var(--accent);
 }
 input[type='checkbox']:not(.switch):checked {
-  background: var(--primary);
+  background: linear-gradient(175deg, color-mix(in srgb, var(--primary) 95%, white), var(--primary) 85%);
   border-color: var(--primary);
 }
 input[type='checkbox']:not(.switch):checked::before {
@@ -708,6 +720,14 @@ html.still *::before {
   }
 }
 @media (max-width: 560px) {
+  /* Han and full-width punctuation only, preserving Nunito's Latin metrics. */
+  @font-face {
+    font-family: 'ZL Han';
+    src: url(han.woff2) format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+    unicode-range: U+3000-303F, U+3400-9FFF, U+FF01-FF60;
+  }
   :root {
     --pad: 14px;
     --radius: 17px;

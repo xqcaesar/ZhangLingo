@@ -1,3 +1,4 @@
+import { readingButton } from './readingTools.js';
 import { state } from './state.js';
 import { place, headline, pair, category, tr, sourceName, full, dual, zh, engagement } from './i18n.js';
 import { esc, btn, link, icon } from './ui.js';
@@ -48,9 +49,9 @@ export function detail(row, list) {
       .slice(0, 4) || [];
   return `<div class="story-nav spread">
      ${btn(tr('返回列表', 'Back to feed'), 'ArrowLeft', 'id="back"', 'text')}
-     ${saveButton(row.id, true)}
+     <div class="row">${readingButton()}${saveButton(row.id, true)}</div>
     </div>
-    <article class="story">
+    <article class="story" data-reading-key="detail-${esc(row.id)}">
      <div class="row"><div class="badge">${platformSvg(row.platform)}</div>
        <div class="fill"><strong class="break">${esc(sourceName(row.source))}</strong>
        <p class="hint">${esc(category(row.category))} · ${esc(place(row.location))}</p></div></div>

@@ -1,0 +1,18 @@
+<svg viewBox="0 0 110 124" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="cloth" cx=".3" cy=".24" r=".88"><stop stop-color="#fff"/><stop offset=".5" stop-color="#fff8ea"/><stop offset="1" stop-color="#e6a162"/></radialGradient>
+    <radialGradient id="coral" cx=".32" cy=".2" r=".78"><stop stop-color="#ffbf4f"/><stop offset=".45" stop-color="#ff8140"/><stop offset="1" stop-color="#ed4238"/></radialGradient>
+    <linearGradient id="basket"><stop stop-color="#ffc66d"/><stop offset="1" stop-color="#bb5724"/></linearGradient>
+  </defs>
+  <g transform="rotate(9 55 62)">
+    <path stroke="#ac6141" stroke-width="2.4" d="m42 79 4 19m17-19-4 19"/>
+    <path fill="#a9552b" d="M43 98h19l-2 10q-.5 3-4 3h-7q-4 0-4-3Z"/>
+    <path fill="url(#basket)" d="M44 98h17l-2 8q0 2-3 2h-7q-3 0-3-2Z"/>
+    <rect x="42" y="94" width="21" height="6" rx="2" fill="#ef9d41"/>
+    <path fill="url(#cloth)" d="M42 85Q12 62 12 42a40 40 0 1 1 80 0Q92 64 62 85Z"/>
+    <path fill="url(#coral)" d="M46 85C1 32 32 3 52 2 9 2-8 50 42 85Zm4 0C39 54 33 7 52 2c17 5 18 49 2 83Zm9 0C103 36 76 4 52 2c43 0 60 47 10 83Z"/>
+    <path d="M42 82h21l-1 4H43z" fill="#ac4d29"/>
+    <path d="M24 25q4-8 11-11" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" opacity=".65"/>
+  </g>
+  <path fill="#fff" d="M6 70q1 10 7 10-6 1-7 9-1-8-6-9 5 0 6-10m98-60q0 7 6 8-6 1-6 8-1-7-6-8 5-1 6-8"/>
+</svg>

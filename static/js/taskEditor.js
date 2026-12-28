@@ -195,17 +195,38 @@ export function openEditor(row, focusDate = false) {
     { focus: focusDate ? '#edTaskDue' : '#edTaskTitle', theme: goal ? 'words' : 'tasks' },
   );
   $('edTaskKind').onchange = showGoalFields;
-  $('edTaskProg').oninput = (e) => setText('edProgVal', e.target.value + '%');
+  const progress = $('edTaskProg');
+  function updateProgress() {
+    const percent = progress.value + '%';
+    progress.style.setProperty('--amount', percent);
+    progress.setAttribute('aria-valuetext', percent);
+    setText('edProgVal', percent);
+  }
+  progress.oninput = updateProgress;
+  updateProgress();
   if (!create) $('delTaskEdit').onclick = () => confirmDelete(row);
-  for (const button of dialog.querySelectorAll('[data-shift]')) {
+  const dateOptions = dialog.querySelectorAll('[data-shift]');
+  function reflectDate() {
+    for (const option of dateOptions) {
+      const shift = option.dataset.shift;
+      if (shift === '') continue;
+      const day = addDays(cstDay(), Number(shift));
+      option.setAttribute('aria-pressed', String($('edTaskDue').value === day));
+    }
+  }
+  reflectDate();
+  $('edTaskDue').oninput = reflectDate;
+  for (const button of dateOptions) {
     button.onclick = () => {
       const offset = button.dataset.shift;
       $('edTaskDue').value = offset === '' ? '' : addDays(cstDay(), Number(offset));
       if (offset === '') $('edTaskTime').value = '';
+      reflectDate();
     };
   }
   $('edTaskTime').oninput = (e) => {
     if (e.target.value && !$('edTaskDue').value) $('edTaskDue').value = cstDay();
+    reflectDate();
   };
   $('taskEditor').onsubmit = async (e) => {
     e.preventDefault();
@@ -264,9 +285,9 @@ export function composer() {
   return `<form id="taskQuickForm" class="surface">
     <div class="quick-line">
       <label class="task-entry">${icon('Plus')}
-        <input type="text" id="taskNewTitle" autocomplete="off" maxlength="180" required
+        <input type="text" id="taskNewTitle" autocomplete="off" aria-keyshortcuts="N" maxlength="180" required
           ${label(tr('快速添加事项', 'Quick add task'))} value="${esc(draft.raw)}"
-          placeholder="${tr('添加事项，试试「明天 15:00 组会」', 'Add a task, e.g. “Tomorrow 3pm meeting”')}"></label>
+          placeholder="${tr('添加事项，试试「明天 15:00 组会」', 'Add “Tomorrow 3pm meeting”')}"><kbd aria-hidden="true">N</kbd></label>
       <div class="row quick-actions">
         <select id="taskNewKind" aria-label="${tr('类型', 'Type')}">${options(kinds(), draft.kind)}</select>
         ${btn(tr('设置时间', 'Set date'), 'CalendarDays', 'id="taskNewDue"', 'text')}

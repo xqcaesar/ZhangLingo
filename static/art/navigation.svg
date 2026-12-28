@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="water" cx=".34" cy=".26" r=".8"><stop stop-color="#4fe2ff"/><stop offset=".58" stop-color="#29bdf6"/><stop offset="1" stop-color="#1777df"/></radialGradient>
+    <linearGradient id="green" x1=".2" x2=".6" y2="1"><stop stop-color="#b2f252"/><stop offset="1" stop-color="#42c738"/></linearGradient>
+    <linearGradient id="red" x2=".4" y2="1"><stop stop-color="#ff9270"/><stop offset="1" stop-color="#ff504f"/></linearGradient>
+    <linearGradient id="violet" x2=".3" y2="1"><stop stop-color="#bb90ff"/><stop offset="1" stop-color="#7942ed"/></linearGradient>
+    <linearGradient id="blue" x2=".4" y2="1"><stop stop-color="#75b5ff"/><stop offset="1" stop-color="#346af2"/></linearGradient>
+    <linearGradient id="aqua" x2=".4" y2="1"><stop stop-color="#4ce6f4"/><stop offset="1" stop-color="#00a4cd"/></linearGradient>
+    <linearGradient id="gold" x2=".3" y2="1"><stop stop-color="#ffe65d"/><stop offset=".6" stop-color="#ffb426"/><stop offset="1" stop-color="#ff9113"/></linearGradient>
+    <path id="star" d="m18 3.8c1.4 0 2.4 1 3 2.4l3 6 6.7 1c3.8.5 4 3.5 1.6 5.8l-4.9 4.6 1.2 6.6c.4 3.3-2.1 4.6-4.9 3.1l-5.7-3-5.8 3c-2.8 1.5-5.2.2-4.7-3.2l1.1-6.5L3.7 19c-2.4-2.3-1.9-5.3 1.7-5.8l6.5-1 3.2-6c.6-1.5 1.6-2.4 2.9-2.4Z"/>
+  </defs>
+  <symbol id="map" viewBox="0 0 36 36">
+    <circle cx="18" cy="19" r="15.5" fill="#1768c9"/>
+    <circle cx="18" cy="17.6" r="15.6" fill="url(#water)"/>
+    <path fill="url(#green)" d="M4 11q3-7 11-8.7l3 2.8-1 3-4.5.3-2 3.5-3 1.2 1 3.4 3.4-.7 2.9 2.4 4.6 1.1-.4 3.1-3 2.3-1.1 4.7-2.4-1.1-1.8-6.3-2.5-1.1L8 18l-3.5-2.5zm18-8q6.1 1.3 9.4 7.1l-4.1 2.4-2.8-2.3-3 .4V7.9l2.4-1.6Zm1.5 11.1 4.3-1.1 5.5 3.2a15 15 0 0 1-7.8 14.2l-.4-4.7-4-3.5.2-4.4Z"/>
+    <path d="M8.5 9.6q2.2-3 6.5-3.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".72"/>
+  </symbol>
+  <symbol id="brief" viewBox="0 0 36 36">
+    <path fill="#d63739" d="M2 13q0-3 3-3h20v23H9q-7 0-7-7Z"/>
+    <rect x="4" y="12" width="9" height="18" rx="3" fill="#ffb998"/>
+    <rect x="7" y="5" width="27" height="28" rx="5" fill="#d73d41"/>
+    <rect x="7" y="3" width="27" height="28" rx="5" fill="url(#red)"/>
+    <rect x="11" y="7" width="19" height="5" rx="1.6" fill="#fff"/>
+    <rect x="11" y="15" width="9" height="11.6" rx="1.8" fill="#ffdcab"/>
+    <path d="m11.4 24 3.2-4.2 3.1 3.5 2.3-2v3.3q0 2-2 2h-5q-1.7 0-1.7-2Z" fill="white"/>
+    <path stroke="white" d="M24 16h5m-5 4.6h5m-5 4.6h3" stroke-linecap="round" stroke-width="2.5"/>
+  </symbol>
+  <symbol id="words" viewBox="0 0 36 36">
+    <path fill="#6235d1" d="M1 9q0-3 3-3h28q3 0 3 3v19q0 3-3 3H22q-4 3-8 0H4q-3 0-3-3Z"/>
+    <path fill="#ece7ff" d="M3.5 6.5H32V27q-11-.2-14 2.5Q14 26 3.5 27Z"/>
+    <path fill="url(#violet)" d="M3.5 6q0-2.5 2.5-2.5 8 0 12 3.5 4-3.5 12-3.5 2.5 0 2.5 2.5v19q-10-1-14.5 3-5-4-14.5-3Z"/>
+    <path fill="#6731df" d="M18 7q4-3.5 12-3.5 2.5 0 2.5 2.5v19q-10-1-14.5 3Z" opacity=".4"/>
+    <path d="M22 5.7q2-1.2 6-1.4v12.1l-3.1-2.2-2.9 3Z" fill="url(#gold)"/>
+    <path stroke="#fff" opacity=".85" stroke-width="2.4" d="m8 11 5.5 1.2M8 16.5l5.5 1.2" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="tasks" viewBox="0 0 36 36">
+    <rect x="4" y="6" width="28" height="29" rx="6" fill="#204bc7"/>
+    <rect x="4" y="4" width="28" height="29" rx="6" fill="url(#blue)"/>
+    <rect x="8.3" y="8.5" width="19.4" height="20" rx="3" fill="#fff"/>
+    <rect x="11" y="2.5" width="14" height="8" rx="3.3" fill="#f58d11"/>
+    <rect x="11" y="1.3" width="14" height="7.8" rx="3" fill="url(#gold)"/>
+    <path d="M12.8 19.2 16.4 23l7-8" stroke="#2e76ff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="time" viewBox="0 0 36 36">
+    <path d="m10 28-2.3 4.4M26 28l2.5 4.4" fill="none" stroke="#0d82ab" stroke-width="4" stroke-linecap="round"/>
+    <g fill="url(#gold)"><ellipse cx="8" cy="7" rx="6.7" ry="4.3" transform="rotate(-36 8 7)"/><ellipse cx="28" cy="7" rx="6.7" ry="4.3" transform="rotate(36 28 7)"/></g>
+    <circle cx="18" cy="19.7" r="14.5" fill="#0088ae"/>
+    <circle cx="18" cy="18" r="14.5" fill="url(#aqua)"/>
+    <circle cx="18" cy="18" r="10.4" fill="#fbfeff"/>
+    <path d="M18 11.7V18l5.1 2.8" stroke="#067ca8" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </symbol>
+  <symbol id="saved" viewBox="0 0 36 36">
+    <use href="#star" fill="#eb810a"/>
+    <use href="#star" y="-2.5" fill="url(#gold)"/>
+    <path fill="none" d="m11 13 2.7-.5 3.7-6.2" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" opacity=".68"/>
+  </symbol>
+</svg>

@@ -358,11 +358,14 @@ class FakeTray:
         self.auto = value
         return True
 
+    def request_window_icons(self):
+        pass
+
     def request_quit(self):
         pass
 
 
-def serve(root):
+def serve(root, check=None):
     for src in BASE.glob("*.py"):
         shutil.copyfile(src, root / src.name)
     shutil.copyfile(BASE / "zhanglingo.ico", root / "zhanglingo.ico")
@@ -390,7 +393,7 @@ def serve(root):
     seed_news(server.news, now)
     seed_vocab(vocab)
     seed_tasks(tasks, now.date())
-    http = server.http_server = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+    http = server.http_server = server.AppServer(("127.0.0.1", 0), server.Handler)
     server.PORT = http.server_port
     server.ORIGIN = f"http://127.0.0.1:{server.PORT}"
     if server.PORT == 17386:
@@ -398,8 +401,11 @@ def serve(root):
     thread = threading.Thread(target=http.serve_forever, daemon=True)
     thread.start()
     try:
-        print(server.ORIGIN, flush=True)
-        sys.stdin.readline()
+        if check:
+            check(server)
+        else:
+            print(server.ORIGIN, flush=True)
+            sys.stdin.readline()
     finally:
         server.STOP_EVENT.set()
         server.EVENTS.close()

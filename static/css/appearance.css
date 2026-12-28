@@ -1,0 +1,215 @@
+/* Semantic surfaces and text colors. Keep CTA labels on their solid colors. */
+:root {
+  --paper: #fff;
+  --control: #fff;
+  --raised: #fff;
+  --hover: #e5edf5;
+  --shine: #ffffffaf;
+  --track: #cad6e3;
+  --warning-bg: #ffebee;
+  --amber: #b85a04;
+  --brand: #007d73;
+  --soft: #f8fafc;
+  --purple: #7044ba;
+  --lilac: #ede7ff;
+  --hint-stroke: #9972db;
+  --copy-step: 0px;
+  --read-step: 0px;
+}
+:root[data-size='roomy'] {
+  --copy-step: 1px;
+  --read-step: 2px;
+}
+:root[data-size='large'] {
+  --copy-step: 2px;
+  --read-step: 4px;
+}
+:root[data-night] {
+  color-scheme: dark;
+  --ink: #eef4ff;
+  --text: #d0deee;
+  --muted: #adbed7;
+  --quiet: #a3b5cf;
+  --line: #30405a;
+  --stroke: #435978;
+  --wash: #122137;
+  --hover: #2a405e;
+  --bg: #0d1727;
+  --paper: #192940;
+  --control: #1f324e;
+  --raised: #324967;
+  --soft: #213550;
+  --shine: #ffffff0e;
+  --red: #ff999c;
+  --orange: #ffb974;
+  --green: #5bddb7;
+  --brand: #58e0cb;
+  --warning-bg: #4e283c;
+  --amber: #ffcb68;
+  --purple: #caadff;
+  --lilac: #3a3057;
+  --hint-stroke: #b68ee2;
+  --track: #405570;
+  --shadow: 0 2px 0 #060e1c4a, 0 7px 22px #0208141a;
+}
+/* The global shortcuts and each route/dialog carry their own accent. */
+:root[data-night],
+:root[data-night] [data-theme='map'] {
+  --accent: #68ead6;
+  --bright: #25d6c3;
+  --mist: #182f3d;
+  --pale: #183e49;
+  --tint: #235d66;
+}
+:root[data-night] [data-theme='brief'] {
+  --accent: #ffa398;
+  --mist: #2a2737;
+  --pale: #472d3d;
+  --tint: #673b4d;
+}
+:root[data-night] [data-theme='words'] {
+  --accent: #c7abff;
+  --bright: #b08aff;
+  --mist: #252641;
+  --pale: #363056;
+  --tint: #54447e;
+}
+:root[data-night] [data-theme='tasks'] {
+  --accent: #96bfff;
+  --bright: #74a6ff;
+  --mist: #192c49;
+  --pale: #1e395f;
+  --tint: #325588;
+}
+:root[data-night] [data-theme='time'] {
+  --accent: #6ce1fa;
+  --mist: #142d43;
+  --pale: #153d53;
+  --tint: #255f78;
+}
+:root[data-night] [data-theme='saved'] {
+  --accent: #ffcb74;
+  --mist: #282937;
+  --pale: #433337;
+  --tint: #705240;
+}
+/* A small typographic button is shared by all three reading surfaces. */
+.type-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--control);
+  border: 1px solid var(--stroke);
+  color: var(--text);
+  min-height: 35px;
+  min-width: 39px;
+  line-height: 1;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: -0.045em;
+  border-radius: 11px;
+}
+.type-btn:hover {
+  background: var(--mist);
+  color: var(--accent);
+  border-color: var(--tint);
+}
+.display-options {
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--line);
+}
+.mode-options,
+.size-options {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.display-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  padding: 8px 5px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.mode-options button {
+  flex-direction: column;
+  padding-top: 5px;
+}
+.display-options button:hover {
+  border-color: var(--tint);
+  color: var(--accent);
+}
+.display-options button[aria-pressed='true'] {
+  border-color: var(--bright);
+  background: var(--mist);
+  color: var(--accent);
+  box-shadow: 0 2px var(--tint);
+}
+.sample-mode {
+  display: block;
+  width: 100%;
+  height: 46px;
+  border-radius: 8px;
+  background: url(../art/sky.webp) center 80%/100% 162%;
+}
+[data-mode='dark'] .sample-mode {
+  background-image: url(../art/night.webp);
+}
+[data-mode='auto'] .sample-mode {
+  position: relative;
+}
+[data-mode='auto'] .sample-mode::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url(../art/night.webp) center 80%/100% 162%;
+  clip-path: polygon(60% 0%, 100% 0%, 100% 100%, 40% 100%);
+  border-radius: inherit;
+}
+.font-picker {
+  margin-top: 18px;
+}
+.size-options button {
+  line-height: 22px;
+  gap: 9px;
+}
+.sample-size::before {
+  content: 'A';
+  font: 800 13px Nunito;
+}
+[data-size='roomy'] > .sample-size::before {
+  font-size: 17px;
+}
+[data-size='large'] > .sample-size::before {
+  font-size: 21px;
+}
+.reading-sample {
+  margin-top: 18px;
+  padding: 16px 20px;
+  background: var(--mist);
+  border-radius: 16px;
+}
+.reading-sample p:first-child {
+  margin-top: 0;
+}
+@media (max-width: 465px) {
+  .mode-options,
+  .size-options {
+    gap: 6px;
+  }
+  .sample-mode {
+    height: 36px;
+  }
+  .display-options button {
+    font-size: 12px;
+  }
+  .sample-size {
+    display: none;
+  }
+}

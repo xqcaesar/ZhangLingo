@@ -4,6 +4,7 @@ from http.client import HTTPConnection
 from io import BytesIO
 import json
 import threading
+import time
 from urllib.error import HTTPError
 from unittest.mock import Mock, patch
 
@@ -210,7 +211,7 @@ class Service(IsolatedCase):
         self.enterContext(patch.object(server.notices, "_push", return_value=True))
         self.enterContext(patch.object(news, "warm_translations"))
         self.enterContext(patch.object(translator, "_CACHE", {}))
-        self.http = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        self.http = server.AppServer(("127.0.0.1", 0), server.Handler)
         self.origin = f"http://127.0.0.1:{self.http.server_port}"
         self.enterContext(patch.object(server, "ORIGIN", self.origin))
         self.thread = threading.Thread(target=lambda: self.http.serve_forever(poll_interval=0.01))
@@ -258,14 +259,136 @@ class Service(IsolatedCase):
         build = self.request("/api/status")["build"]
         html = self.request("/")
         self.assertIn(b"ZhangLingo", html)
+        self.assertIn(f"startup.js?v={build}".encode(), html)
         self.assertIn(f"app.js?v={build}".encode(), html)
         self.assertIn(f"desk.css?v={build}".encode(), html)
+        self.assertIn(f"motion.css?v={build}".encode(), html)
+        self.assertEqual(html.count(b"/static/css/motion.css"), 1)
         self.assertNotIn("ctranslate2", __import__("sys").modules)
         with patch("tasks.create_task", side_effect=PermissionError()), self.assertLogs(level="ERROR"):
             self.request("/api/tasks", {"title": "locked"}, 503)
         with patch("tasks.create_task", side_effect=RuntimeError("server failed")), self.assertLogs(level="ERROR"):
             result = self.request("/api/tasks", {"title": "ignored"}, 500)
             self.assertEqual(result["error"], "server_error")
+
+    def test_vocabulary_version_reuses_only_identical_entries(self):
+        entries = [{"term": f"sample {i}", "level": 2, "domain": "thermal", "zh": "样例"} for i in range(15)]
+        vocab.LEXICON_PATH.write_text(json.dumps(entries), encoding="utf8")
+        original = self.request("/api/vocab")
+        term = original["daily"][0]["term"]
+        headers = {"X-Lexicon-Version": original["lexiconVersion"]}
+        change = {"term": term, "mastered": True}
+        marked = self.request("/api/vocab/master", change, headers=headers)
+        self.assertNotIn("all", marked)
+        self.assertNotIn("daily", marked)
+        self.assertIn(term, marked["mastered"])
+        self.assertEqual(marked["dailyCleared"], 1)
+        again = self.request("/api/vocab", headers=headers)
+        self.assertNotIn("all", again)
+        self.assertEqual(again["lexiconVersion"], original["lexiconVersion"])
+        # Legacy clients and a same-length dictionary with revised text both need all entries.
+        full = self.request("/api/vocab/master", {**change, "mastered": False})
+        self.assertEqual(full["all"], original["all"])
+        entries[0]["zh"] = "修改"
+        vocab.LEXICON_PATH.write_text(json.dumps(entries), encoding="utf8")
+        revised = self.request("/api/vocab", headers=headers)
+        self.assertNotEqual(revised["lexiconVersion"], original["lexiconVersion"])
+        self.assertEqual(revised["all"][0]["zh"], "修改")
+        self.assertEqual(self.request("/api/vocab/master", change, headers=headers)["all"], revised["all"])
+        refilled = self.request("/api/vocab/refill", {}, headers={"X-Lexicon-Version": revised["lexiconVersion"]})
+        self.assertNotIn(term, {word["term"] for word in refilled["daily"]})
+        self.assertNotEqual(refilled["lexiconVersion"], revised["lexiconVersion"])
+
+    def test_simultaneous_startup_connections_can_queue_before_accept(self):
+        # Simulate two windows opening while the main thread is briefly busy.
+        # Connect before starting the serving thread so timing cannot hide a
+        # small listen backlog. Only the temporary loopback service is used.
+        with server.AppServer(("127.0.0.1", 0), server.Handler) as http:
+            clients = [HTTPConnection("127.0.0.1", http.server_port, timeout=2) for _ in range(12)]
+            try:
+                for client in clients:
+                    client.connect()
+                with patch.object(server, "ORIGIN", f"http://127.0.0.1:{http.server_port}"):
+                    thread = threading.Thread(target=lambda: http.serve_forever(poll_interval=0.01))
+                    thread.start()
+                    try:
+                        for client in clients:
+                            client.request("GET", "/static/js/badges.js")
+                        for client in clients:
+                            response = client.getresponse()
+                            self.assertEqual(response.status, 200)
+                            self.assertTrue(response.read())
+                    finally:
+                        http.shutdown()
+                        thread.join(2)
+            finally:
+                for client in clients:
+                    client.close()
+
+    def test_static_socket_reuse_and_bounded_connection_lifetime(self):
+        client = self.connection()
+        client.connect()
+        sock = client.sock
+        for path in ("/", "/static/js/startup.js", "/static/app.js", "/static/globe.js", "/static/desk.css"):
+            client.request("GET", path)
+            response = client.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            self.assertEqual(len(response.read()), int(response.getheader("Content-Length")))
+            self.assertIs(client.sock, sock)
+        client.request("GET", "/api/status")
+        self.assertEqual(json.loads(client.getresponse().read())["service"], "zhanglingo")
+        self.assertIsNone(client.sock)
+        for path, headers in (("/", {"Connection": "close"}), ("/", {"Content-Length": "0"}), ("/missing", {})):
+            client.request("GET", path, headers=headers)
+            response = client.getresponse()
+            self.assertEqual(response.getheader("Connection"), "close")
+            response.read()
+            self.assertIsNone(client.sock)
+        client.request("POST", "/api/tasks", b"[]", {"Content-Type": "application/json"})
+        response = client.getresponse()
+        self.assertEqual(response.status, 400)
+        self.assertEqual(response.getheader("Connection"), "close")
+        response.read()
+        self.assertIsNone(client.sock)
+
+    def test_rejected_post_still_returns_json_when_headers_arrive_first(self):
+        # A separate socket write for a small POST body is normal on Windows.
+        c = self.connection()
+        c.putrequest("POST", "/api/tasks")
+        c.putheader("Content-Type", "text/plain")
+        c.putheader("Content-Length", "2")
+        with patch("server.post_request") as dispatch:
+            c.endheaders()
+            time.sleep(0.01)
+            c.send(b"{}")
+            response = c.getresponse()
+            self.assertEqual(response.status, 403)
+            self.assertEqual(json.loads(response.read()), {"error": "json_required"})
+            dispatch.assert_not_called()
+
+    def test_visual_assets_are_served_locally_with_their_mime_types(self):
+        manifest = self.request("/static/manifest.json")
+        paths = {item["src"]: item["type"] for item in manifest["icons"]}
+        self.assertIn("/static/art/owl.svg", paths)
+        for name in ("brief", "words", "tasks", "time", "saved"):
+            paths[f"/static/art/{name}.webp"] = "image/webp"
+            paths[f"/static/art/{name}-night.webp"] = "image/webp"
+        for name in ("crew", "sky", "night", "subjects"):
+            paths[f"/static/art/{name}.webp"] = "image/webp"
+        for name in ("han", "nunito"):
+            paths[f"/static/{name}.woff2"] = "font/woff2"
+        paths["/static/art/navigation.svg"] = "image/svg+xml"
+        for path, mime in paths.items():
+            with self.subTest(path=path):
+                self.assertTrue(path.startswith("/static/"))
+                c = self.connection()
+                c.request("GET", path)
+                response = c.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.getheader("Content-Type").split(";")[0], mime)
+                self.assertTrue(response.read())
+                c.close()
 
     def test_validation_and_internal_errors_are_distinct(self):
         for field, value in (
@@ -353,6 +476,33 @@ class Service(IsolatedCase):
             server.notices.breaking([{"id": "n 1", "title": "Update"}])
             server.notices._push.call_args.args[4]("map")
             open_tab.assert_called_with("map?story=n%201")
+
+    def test_app_icon_requests_cannot_choose_windows_or_files(self):
+        with patch.object(server, "tray") as tray:
+            self.request("/api/window/icon", {"hwnd": 1}, 400)
+            self.request("/api/window/icon", {"path": "icon.ico"}, 400)
+            self.request("/api/window/icon", {}, 403, {"Origin": "https://example.org"})
+            tray.request_window_icons.assert_not_called()
+            self.assertTrue(self.request("/api/window/icon", {})["ok"])
+            tray.request_window_icons.assert_called_once_with()
+        with patch.object(server, "tray", None):
+            self.assertTrue(self.request("/api/window/icon", {})["ok"])
+
+    def test_native_appearance_preserves_other_preferences_and_reaches_tray(self):
+        self.request("/api/preferences", {"langMode": "en", "sfx": False})
+        self.request("/api/preferences", {"appearance": "dark"})
+        for value in ("custom", 1, True, None, ["dark"]):
+            self.request("/api/preferences", {"appearance": value}, 400)
+        self.request("/api/preferences", {"sfx": 1}, 400)
+        self.assertEqual(server.options(), {"appearance": "dark", "langMode": "en", "sfx": False})
+        tray = Mock()
+        notices = server.Notices(server.options, lambda: tray, self.bus.publish)
+        for mode in ("dark", "auto", "light"):
+            self.request("/api/preferences", {"appearance": mode})
+            self.assertTrue(notices.preview("goal"))
+            self.assertEqual(tray.notify.call_args.kwargs["appearance"], mode)
+            self.assertFalse(tray.notify.call_args.kwargs["sound"])
+            self.assertEqual(tray.notify.call_args.kwargs["lang"], "en")
 
     def test_preferences_do_not_erase_alert_selection(self):
         self.request("/api/alerts", {"enabled": True})

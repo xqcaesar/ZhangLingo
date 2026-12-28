@@ -1,13 +1,7 @@
-"""Native HiDPI Duolingo-Style Floating Desktop Popup for ZhangLingo (Windows).
+"""ZhangLingo HiDPI notification cards for Windows.
 
-Replaces Windows' dull Shell_NotifyIcon system balloons with a crisp,
-per-pixel-alpha layered floating card rendered at native DPI using Pillow +
-Win32 UpdateLayeredWindow:
-- Crisp Duolingo Owl mascot per category (Rest / Task / Goal / Breaking / Brand)
-- Signature 3D tactile bottom lip & interactive Duolingo 3D buttons
-- Never steals keyboard focus (WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TOOLWINDOW)
-- Smooth 60fps spring slide-in, hover-pause countdown bar, and gentle chime
-- Zero idle bitmap overhead: GDI surfaces are created only while visible.
+The layered window never takes keyboard focus. Artwork and text are
+rasterized on demand and reused while the countdown advances.
 """
 
 from __future__ import annotations
@@ -31,6 +25,7 @@ import win32con
 import win32gui
 
 import windows_session
+from popup_style import TAGS_EN, night_mode, palette
 
 ROOT = Path(__file__).resolve().parent
 PNG_DIR = ROOT / "static" / "art" / "png"
@@ -132,79 +127,6 @@ _gdi32.CreateDIBSection.restype = wintypes.HBITMAP
 def _is_user_away(idle_sec: float = 30.0) -> bool:
     return windows_session.is_locked() or windows_session.idle_seconds() >= idle_sec
 
-
-_TAGS_EN = {
-    "rest": "Rest break",
-    "event": "Schedule",
-    "todo": "To-do",
-    "goal": "Goal check-in",
-    "breaking": "Breaking",
-    "info": "ZhangLingo",
-}
-
-
-THEMES = {
-    "rest": {
-        "tag": "轻时护眼提醒",
-        "accent": (14, 165, 233),
-        "lip": (2, 132, 199),
-        "border": (125, 211, 252),
-        "halo": (224, 242, 254),
-        "badge_bg": (224, 242, 254),
-        "badge_fg": (3, 105, 161),
-        "mascot": "mascot-time.png",
-    },
-    "event": {
-        "tag": "课程与会议",
-        "accent": (255, 150, 0),
-        "lip": (217, 119, 6),
-        "border": (253, 205, 130),
-        "halo": (255, 244, 225),
-        "badge_bg": (255, 237, 213),
-        "badge_fg": (194, 65, 12),
-        "mascot": "mascot-tasks.png",
-    },
-    "todo": {
-        "tag": "待办截止提醒",
-        "accent": (37, 99, 235),
-        "lip": (29, 78, 216),
-        "border": (147, 197, 253),
-        "halo": (239, 246, 255),
-        "badge_bg": (219, 234, 254),
-        "badge_fg": (29, 78, 216),
-        "mascot": "mascot-tasks.png",
-    },
-    "goal": {
-        "tag": "长期目标",
-        "accent": (147, 51, 234),
-        "lip": (126, 34, 206),
-        "border": (216, 180, 254),
-        "halo": (245, 236, 255),
-        "badge_bg": (243, 232, 255),
-        "badge_fg": (126, 34, 206),
-        "mascot": "mascot-words.png",
-    },
-    "breaking": {
-        "tag": "全球突发快讯",
-        "accent": (255, 90, 95),
-        "lip": (225, 29, 72),
-        "border": (253, 164, 175),
-        "halo": (255, 241, 242),
-        "badge_bg": (255, 228, 230),
-        "badge_fg": (190, 18, 60),
-        "mascot": "mascot-brief.png",
-    },
-    "info": {
-        "tag": "ZhangLingo",
-        "accent": (28, 176, 246),
-        "lip": (13, 142, 209),
-        "border": (154, 222, 252),
-        "halo": (232, 247, 255),
-        "badge_bg": (224, 242, 254),
-        "badge_fg": (3, 105, 161),
-        "mascot": "mascot-brand.png",
-    },
-}
 
 _FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
 _MASCOT_CACHE: dict[tuple[str, int], Image.Image] = {}
@@ -353,9 +275,10 @@ def render_popup_image(
     hover_id: str | None = None,
     progress: float = 1.0,
     lang: str = "zh",
+    night: bool = False,
 ) -> tuple[Image.Image, dict[str, tuple[int, int, int, int]]]:
-    """Render a crisp 2x-supersampled HiDPI Duolingo floating card PNG + clickable hit boxes."""
-    th = THEMES.get(kind, THEMES["info"])
+    """Render the card and its clickable areas at the current DPI."""
+    th = palette(kind, night)
     # Render at 2x supersampling for silky anti-aliased rounded corners, circles, and vector icons
     ss = 2
     s = max(1.0, float(scale)) * ss
@@ -380,14 +303,14 @@ def render_popup_image(
 
     draw = ImageDraw.Draw(canvas)
 
-    # 2. Duolingo Signature 3D Bottom Lip
+    # 2. Lower edge
     draw.rounded_rectangle([cx0, cy0 + lip_h, cx1, cy1], radius=rad, fill=th["lip"] + (255,))
-    # 3. Crisp White Card Body + 2px Tinted Border
+    # 3. Card body and tinted border
     body_y1 = cy1 - lip_h
     draw.rounded_rectangle(
         [cx0, cy0, cx1, body_y1],
         radius=rad,
-        fill=(255, 255, 255, 255),
+        fill=th["paper"] + (255,),
         outline=th["border"] + (255,),
         width=max(2, S(2)),
     )
@@ -403,7 +326,7 @@ def render_popup_image(
         width=max(2, S(1.8)),
     )
 
-    # 4. Crisp HD Duolingo Owl Mascot
+    # 4. Page mascot
     mascot = _load_mascot(th["mascot"], S(70))
     if mascot is not None:
         mx = halo_cx - mascot.width // 2
@@ -413,7 +336,7 @@ def render_popup_image(
     draw = ImageDraw.Draw(canvas)
     hits_ss: dict[str, tuple[int, int, int, int]] = {}
 
-    # 5. Top Badge Row (Duolingo Pill + Close Circle Button)
+    # 5. Category and close button
     tx0 = cx0 + S(108)
     ty0 = cy0 + S(14)
 
@@ -423,14 +346,14 @@ def render_popup_image(
     f_body = _load_font(False, S(12.2))
     f_btn = _load_font(True, S(12))
 
-    tag_text = _TAGS_EN.get(kind, "ZhangLingo") if lang == "en" else th["tag"]
+    tag_text = TAGS_EN.get(kind, "ZhangLingo") if lang == "en" else th["tag"]
     tag_w = int(draw.textlength(tag_text, font=f_badge)) + S(18)
     tag_h = S(22)
     draw.rounded_rectangle([tx0, ty0, tx0 + tag_w, ty0 + tag_h], radius=S(11), fill=th["badge_bg"] + (255,))
     draw.text((tx0 + S(9), ty0 + S(3.5)), tag_text, font=f_badge, fill=th["badge_fg"] + (255,))
 
     if kind != "info":
-        draw.text((tx0 + tag_w + S(8), ty0 + S(4)), "ZhangLingo", font=f_brand, fill=(148, 163, 184, 255))
+        draw.text((tx0 + tag_w + S(8), ty0 + S(4)), "ZhangLingo", font=f_brand, fill=th["brand"] + (255,))
 
     # Close button (top-right circle)
     close_r = S(13)
@@ -438,8 +361,8 @@ def render_popup_image(
     close_cy = cy0 + S(23)
     close_box = (close_cx - close_r, close_cy - close_r, close_cx + close_r, close_cy + close_r)
     hits_ss["__close__"] = close_box
-    close_bg = (254, 226, 226, 255) if hover_id == "__close__" else (241, 245, 249, 255)
-    close_fg = (220, 38, 38, 255) if hover_id == "__close__" else (100, 116, 139, 255)
+    close_bg = th["close_bg" if hover_id == "__close__" else "hover"] + (255,)
+    close_fg = th["close_fg" if hover_id == "__close__" else "brand"] + (255,)
     draw.ellipse(close_box, fill=close_bg)
     xr = S(4.5)
     draw.line([close_cx - xr, close_cy - xr, close_cx + xr, close_cy + xr], fill=close_fg, width=max(2, S(2)))
@@ -448,15 +371,15 @@ def render_popup_image(
     # 6. Title & Wrapped Body Text
     text_max_w = (cx1 - S(18)) - tx0
     clean_title = _truncate(draw, _sanitize_label(title or "ZhangLingo"), f_title, text_max_w - S(18))
-    draw.text((tx0, ty0 + S(27)), clean_title, font=f_title, fill=(15, 23, 42, 255))
+    draw.text((tx0, ty0 + S(27)), clean_title, font=f_title, fill=th["title"] + (255,))
 
     lines = _wrap_text(draw, _sanitize_label(body or ""), f_body, text_max_w, max_lines=2)
     by = ty0 + S(51)
     for ln in lines:
-        draw.text((tx0, by), ln, font=f_body, fill=(71, 85, 105, 255))
+        draw.text((tx0, by), ln, font=f_body, fill=th["body"] + (255,))
         by += S(18.5)
 
-    # 7. Duolingo Chunky 3D Action Buttons (with crisp vector check icon!)
+    # 7. Raised action buttons
     btn_list = buttons or [{"id": "open", "label": "去看看", "primary": True}, {"id": "dismiss", "label": "知道了"}]
     bx = tx0
     btn_y = body_y1 - S(40)
@@ -484,9 +407,7 @@ def render_popup_image(
         dy = S(1.2) if is_hov else 0
 
         if is_prim:
-            # The vivid decorative colors are too light behind small white text.
-            # Use the deeper ink of the same theme for an accessible button face.
-            ink = th["badge_fg"]
+            ink = th["primary"]
             lip_col = tuple(round(c * 0.70) for c in ink)
             face_col = tuple(round(c * 0.92) for c in ink) if is_hov else ink
             draw.rounded_rectangle(
@@ -495,10 +416,10 @@ def render_popup_image(
             draw.rounded_rectangle(
                 [bx, btn_y + dy, bx + bw, btn_y + btn_h - btn_lip + dy], radius=btn_rad, fill=face_col + (255,)
             )
-            fg = (255, 255, 255, 255)
+            fg = th["primary_fg"] + (255,)
         else:
-            lip_col = (203, 213, 225)
-            face_col = (241, 245, 249) if is_hov else (255, 255, 255)
+            lip_col = th["button_line"]
+            face_col = th["hover" if is_hov else "button"]
             draw.rounded_rectangle(
                 [bx, btn_y + btn_lip, bx + bw, btn_y + btn_h], radius=btn_rad, fill=lip_col + (255,)
             )
@@ -506,10 +427,10 @@ def render_popup_image(
                 [bx, btn_y + dy, bx + bw, btn_y + btn_h - btn_lip + dy],
                 radius=btn_rad,
                 fill=face_col + (255,),
-                outline=(203, 213, 225, 255),
+                outline=lip_col + (255,),
                 width=max(2, S(1.5)),
             )
-            fg = (51, 65, 85, 255)
+            fg = th["button_fg"] + (255,)
 
         content_x = bx + (bw - (tw + ico_w)) / 2
         if has_check:
@@ -532,7 +453,7 @@ def render_popup_image(
     bar_x1 = cx1 - S(24)
     bar_y0 = body_y1 - S(5)
     bar_y1 = body_y1 - S(2)
-    draw.rounded_rectangle([bar_x0, bar_y0, bar_x1, bar_y1], radius=S(2), fill=(238, 243, 248, 255))
+    draw.rounded_rectangle([bar_x0, bar_y0, bar_x1, bar_y1], radius=S(2), fill=th["track"] + (255,))
     if p > 0.01:
         fill_x1 = bar_x0 + int((bar_x1 - bar_x0) * p)
         draw.rounded_rectangle(
@@ -628,6 +549,8 @@ class _PopupInstance:
         self.title = spec.get("title", "ZhangLingo")
         self.body = spec.get("body", "")
         self.kind = spec.get("kind", "info")
+        self.night = night_mode(spec.get("appearance", "light"))
+        self.accent = palette(self.kind, self.night)["accent"]
         self.buttons = spec.get("buttons") or []
         self.on_action = spec.get("on_action")
         self.duration = float(spec.get("duration", 11.0))
@@ -667,6 +590,7 @@ class _PopupInstance:
             hover_id=self.hover_id,
             progress=0,
             lang=self.spec.get("lang", "zh"),
+            night=self.night,
         )
         self.img_w, self.img_h = self._base_img.size
         self.compute_position()
@@ -684,7 +608,7 @@ class _PopupInstance:
             ImageDraw.Draw(self._cached_img).rounded_rectangle(
                 [left, round(159.5 * s), right, round(162.5 * s)],
                 radius=max(1, round(1.5 * s)),
-                fill=THEMES.get(self.kind, THEMES["info"])["accent"] + (255,),
+                fill=self.accent + (255,),
             )
 
     def redraw(self, x: int, y: int, alpha: int = 255, force_render: bool = True):
@@ -968,8 +892,9 @@ def show_popup(
     duration: float = 11.0,
     sound: bool = True,
     lang: str = "zh",
+    appearance: str = "light",
 ) -> bool:
-    """Show a crisp native Duolingo-style floating card on the Windows desktop."""
+    """Show a native notification on the Windows desktop."""
     global _MANAGER
     try:
         with _LOCK:
@@ -985,8 +910,9 @@ def show_popup(
                 "duration": duration,
                 "sound": sound,
                 "lang": lang,
+                "appearance": appearance,
             }
         )
     except Exception:
-        logging.exception("Failed showing Duolingo desktop popup")
+        logging.exception("Failed showing desktop popup")
         return False

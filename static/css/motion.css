@@ -1,0 +1,204 @@
+/* The real text remains selectable and accessible beneath a disposable layer. */
+.word-term,
+.flash-head h2 > span {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+}
+.slicing {
+  position: relative;
+  color: transparent;
+}
+/* The face can scroll vertically. A wide wrapped title should not gain
+   a horizontal scrollbar when a fragment crosses its inline edge. */
+.flash-front .cut-stage {
+  overflow: clip;
+}
+.mastered .word-term.slicing {
+  color: var(--muted);
+  animation: settle-known 152ms 286ms ease-out both;
+}
+@keyframes settle-known {
+  from {
+    color: transparent;
+    text-decoration-color: transparent;
+  }
+}
+.cut-stage,
+.cut-piece {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  color: var(--ink);
+  text-align: inherit;
+  text-wrap: inherit;
+}
+.cut-stage {
+  z-index: 1;
+}
+.cut-piece {
+  animation: split-ink 315ms 80ms cubic-bezier(0.18, 0.68, 0.35, 1) both;
+}
+.cut-piece::before {
+  content: attr(data-text);
+}
+.cut-piece:nth-child(3n + 1) {
+  transform-origin: 15% 50%;
+}
+.cut-piece:nth-child(3n) {
+  transform-origin: 85% 50%;
+}
+.cut-piece:nth-child(3n + 2) {
+  animation-delay: 102ms;
+}
+.cut-piece:nth-child(3n) {
+  animation-delay: 128ms;
+}
+@keyframes split-ink {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: var(--scatter);
+    opacity: 0;
+  }
+}
+.cut-slash {
+  position: absolute;
+  inset: 50% -0.28em auto;
+  height: max(5px, 0.16em);
+  translate: 0 -50%;
+  rotate: var(--cut-angle);
+  transform-origin: center;
+}
+.cut-slash::before,
+.cut-slash::after {
+  content: '';
+  position: absolute;
+}
+.cut-slash::before {
+  inset: 0;
+  transform-origin: left;
+  animation: cut-stroke 360ms ease-out both;
+  background: linear-gradient(175deg, #5c30d7 23%, #a369ff 43%, #e0c9ff 51%, #9755ff 56%, #5c30d7 76%);
+  clip-path: polygon(0 60%, 70% 0, 100% 10%, 71% 90%, 12% 90%);
+}
+[data-night] .cut-slash::before {
+  background: linear-gradient(175deg, #b58aff 25%, #e5ccff 44%, #fff 52%, #c9a5ff 59%, #9666ff 82%);
+}
+.cut-slash::after {
+  width: 0.59em;
+  height: 0.59em;
+  right: 2%;
+  top: 50%;
+  translate: 50% -50%;
+  background: #ffbb29;
+  clip-path: polygon(50% 0, 61% 36%, 100% 49%, 61% 60%, 50% 100%, 38% 62%, 0 50%, 37% 38%);
+  animation: cut-glint 240ms 58ms ease-out both;
+}
+.cut-stage::before,
+.cut-stage::after {
+  content: '';
+  position: absolute;
+  width: 0.16em;
+  height: 0.16em;
+  top: 43%;
+  right: 4%;
+  background: var(--bright);
+  box-shadow:
+    -0.54em -0.31em #ffb930,
+    -0.3em 0.47em #a77cff;
+  rotate: 45deg;
+  animation: cut-chips 320ms 85ms ease-out both;
+}
+.cut-stage::before {
+  left: 6%;
+  top: 65%;
+  --drift: -0.48em 0.33em;
+}
+@keyframes cut-stroke {
+  0% {
+    transform: scaleX(0);
+  }
+  29% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  48% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.025, 0.22);
+    opacity: 0;
+  }
+}
+@keyframes cut-chips {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  28% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  to {
+    opacity: 0;
+    scale: 0.5;
+    translate: var(--drift, 0.66em -0.45em);
+  }
+}
+@keyframes cut-glint {
+  from {
+    scale: 0;
+    rotate: -50deg;
+  }
+  38% {
+    scale: 1.34;
+  }
+  to {
+    scale: 0.15;
+    rotate: 36deg;
+  }
+}
+.word.leaving,
+.study.leaving .flash-stage {
+  animation: file-away 237ms 218ms cubic-bezier(0.54, 0.06, 0.82, 0.58) both;
+}
+@keyframes file-away {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-9px) scale(0.954);
+    opacity: 0;
+  }
+}
+
+.task-confirm {
+  position: fixed;
+  z-index: 20;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  color: white;
+  background: #098361;
+  box-shadow:
+    0 0 0 5px #2aca962d,
+    0 2px 5px #14533b24;
+  pointer-events: none;
+}
+.task-confirm .icon {
+  width: 19px;
+  height: 19px;
+  stroke-width: 3.2;
+}

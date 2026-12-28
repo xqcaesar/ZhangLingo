@@ -1,8 +1,10 @@
+import { arrive, revealRows } from './motion.js';
 import { state, listen } from './state.js';
 import { tr, dateLabel, short, clock } from './i18n.js';
 import { post } from './api.js';
 import { elapsed, refresh } from './sync.js';
 import { appName, categories, donut, dial, trend, heatmap } from './timeCharts.js';
+import { bindCharts } from './chartInteractions.js';
 import { timeSettings } from './timeSettings.js';
 import {
   $,
@@ -19,7 +21,6 @@ import {
   replace,
   delegate,
   setText,
-  showTip,
   hideTip,
   blank,
   toast,
@@ -262,6 +263,7 @@ function filterApps(value) {
   renderFilters();
   renderBreakdown();
   renderApps();
+  revealRows($('stAppListWrap').querySelector('.app-list'));
 }
 async function classify(el) {
   el.disabled = true;
@@ -290,9 +292,11 @@ function click(el) {
     range = Number(d.range);
     renderTrend(true);
   } else if (d.radial) {
+    if (radial === d.radial) return;
     radial = d.radial;
     hideTip();
     renderBreakdown();
+    arrive($('breakdown'));
   } else if (d.cat || d.slice) {
     const c = d.cat || d.slice;
     filterApps(c === category ? '' : c);
@@ -352,20 +356,7 @@ export function timeView(signal) {
   };
   delegate(root, 'input', '#stSearchInput', searchApps, signal);
   delegate(root, 'compositionend', '#stSearchInput', searchApps, signal);
-  for (const event of ['pointerover', 'focusin'])
-    delegate(
-      root,
-      event,
-      '[data-hint]',
-      (el) => {
-        const [head, ...detail] = el.dataset.hint.split(' · ');
-        showTip(el, esc(head) + (detail.length ? '<span>' + esc(detail.join(' · ')) + '</span>' : ''));
-      },
-      signal,
-    );
-  for (const event of ['pointerout', 'focusout']) delegate(root, event, '[data-hint]', hideTip, signal);
-  root.addEventListener('scroll', hideTip, { signal, passive: true });
-  window.addEventListener('resize', hideTip, { signal, passive: true });
+  bindCharts(root, signal);
   document.addEventListener(
     'keydown',
     (e) => {

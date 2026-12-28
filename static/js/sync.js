@@ -29,7 +29,7 @@ function delayed(key, ms = 80) {
   if (!visible() || !onScreen(key)) return;
   timers[key] = setTimeout(() => refresh(key), ms);
 }
-function accept(key, payload) {
+function accept(key, payload, action) {
   if (key === 'news') {
     const previous = state.data;
     state.data = payload;
@@ -56,7 +56,7 @@ function accept(key, payload) {
     } else if (key === 'time' && payload.isToday) {
       setSummary({ ...state.summary, ...payload, today: payload.today });
     }
-    emit(key);
+    emit(key, action);
   }
 }
 export async function refresh(key = 'news', day) {
@@ -66,7 +66,7 @@ export async function refresh(key = 'news', day) {
   const id = ++version[key];
   clearTimeout(timers[key]);
   try {
-    const payload = await get(path);
+    const payload = await get(path, key === 'vocab' ? state.vocab : undefined);
     if (id === version[key] && !state.closed) accept(key, payload);
     return payload;
   } catch (error) {
@@ -83,13 +83,13 @@ export async function refresh(key = 'news', day) {
 export async function mutate(key, path, body) {
   const id = ++version[key];
   try {
-    const data = await post(path, body);
+    const data = await post(path, body, key === 'vocab' ? state.vocab : undefined);
     // Concurrent windows may have edited different records during the request.
     // Display the confirmed change immediately, then reconcile via the event stream.
     if (!state.closed) {
       const concurrent = id !== version[key];
       ++version[key];
-      accept(key, data);
+      accept(key, data, { path, body });
       // The normal event already schedules a single consolidated read.
       if (concurrent || !source || source.readyState !== EventSource.OPEN) delayed(key, 180);
     }
@@ -119,7 +119,8 @@ function handle({ data }) {
   if ('scan' in update) state.data.scanning = update.scan;
   if ('options' in update) state.data.options = update.options;
   if ('tasks' in update || 'day' in update) delayed('tasks');
-  if ('vocab' in update || 'day' in update) delayed('vocab');
+  // Batch consecutive confirmations into one read without dropping concurrent edits.
+  if ('vocab' in update || 'day' in update) delayed('vocab', 260);
   if ('rest' in update) state.data.restAlert = update.rest;
   if (update.summary) {
     setSummary(update.summary);

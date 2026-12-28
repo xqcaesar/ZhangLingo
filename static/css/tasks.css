@@ -3,10 +3,23 @@
   max-width: 1210px;
 }
 .task-sheet .hero {
-  min-height: 154px;
+  min-height: 166px;
 }
-.task-sheet .scene {
-  width: min(43%, 480px);
+@media (min-width: 981px) {
+  .task-sheet .scene {
+    width: min(51%, 509px);
+  }
+}
+.task-date {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#taskDate {
+  gap: 9px;
+}
+#calendarToggle,
+#closePlanner {
+  display: none;
 }
 .task-stats {
   display: flex;
@@ -26,7 +39,7 @@
   content: '';
   width: 1px;
   height: 12px;
-  background: #c8d8ef;
+  background: var(--tint);
   margin-right: 12px;
 }
 .task-stats b {
@@ -57,7 +70,7 @@
 .quick-line {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 17px;
 }
 .task-entry {
   flex: 1;
@@ -67,15 +80,31 @@
   align-items: center;
   min-width: 0;
 }
+.task-entry kbd {
+  flex: none;
+  min-width: 26px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--wash);
+  border-color: var(--line);
+}
+.task-entry:focus-within kbd,
+.task-entry:has(input:not(:placeholder-shown)) kbd {
+  display: none;
+}
 .task-entry .icon {
-  width: 23px;
-  height: 23px;
-  color: var(--primary);
+  width: 27px;
+  height: 27px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--pale);
+  color: var(--accent);
   stroke-width: 2.5;
 }
 #taskQuickForm #taskNewTitle {
   font-size: 15px;
   border: 0;
+  background: transparent;
   outline: none;
   box-shadow: none;
   padding: 4px 0;
@@ -115,9 +144,13 @@
   gap: 5px;
   align-items: center;
   color: var(--accent);
-  border-top: 1px solid var(--line);
-  padding: 7px 0 0;
+  background: var(--mist);
+  border-radius: 12px;
+  padding: 6px 10px;
   font-size: 14px;
+}
+#taskPreview .icon {
+  flex: none;
 }
 #taskPreview .btn {
   color: var(--accent);
@@ -133,7 +166,7 @@
   flex-wrap: wrap;
 }
 #taskToolbarWrap .segment {
-  background: #e8eef6;
+  background: color-mix(in srgb, var(--line) 55%, var(--wash));
 }
 #taskToolbarWrap .segment button {
   min-height: 32px;
@@ -144,7 +177,7 @@
   gap: 3px;
 }
 .task-actions .square.on {
-  background: #e0ebff;
+  background: var(--pale);
   color: var(--accent);
 }
 #taskSearchBox,
@@ -160,7 +193,7 @@
   margin-top: 19px;
 }
 #taskListWrap > .blank {
-  background: white;
+  background: var(--paper);
   border-radius: var(--radius);
   border: 1px solid var(--line);
 }
@@ -197,12 +230,15 @@
   color: var(--red);
 }
 .group-overdue .count {
-  background: #ffe8e7;
+  background: var(--warning-bg);
   color: var(--red);
 }
 .group-overdue .surface {
-  border-color: #f6d4d4;
-  background: linear-gradient(110deg, #fff8f7, #fff 60%);
+  border-color: color-mix(in srgb, var(--red) 16%, var(--line));
+}
+.group-today .count {
+  background: var(--pale);
+  color: var(--accent);
 }
 .task-group .surface {
   padding: 0 20px;
@@ -212,8 +248,25 @@
   display: flex;
   gap: 14px;
   align-items: flex-start;
-  padding-block: 18px;
+  padding-block: 16px;
   position: relative;
+}
+.task-row::before {
+  content: '';
+  position: absolute;
+  inset: 4px -12px;
+  pointer-events: none;
+  border-radius: 13px;
+  background: var(--mist);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.task-row > * {
+  position: relative;
+}
+.task-row:hover::before,
+.task-row:focus-within::before {
+  opacity: 1;
 }
 .task-row + .task-row {
   border-top: 1px solid var(--line);
@@ -230,8 +283,8 @@
   height: 24px;
   margin-top: 1px;
   color: white;
-  background: white;
-  box-shadow: 0 1px 0 #d4dfed;
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
 }
 .tickbox .icon {
   opacity: 0;
@@ -255,7 +308,7 @@
   box-shadow: 0 2px #027458;
 }
 .overdue .tickbox {
-  border-color: #fa8d8e;
+  border-color: color-mix(in srgb, var(--red) 51%, var(--paper));
 }
 .task-copy {
   flex: 1;
@@ -263,11 +316,11 @@
   overflow-wrap: anywhere;
 }
 .task-title {
-  font-size: 16px;
+  font-size: calc(16px + var(--copy-step));
   line-height: 1.55;
   text-align: left;
   color: var(--ink);
-  font-weight: 800;
+  font-weight: 735;
   display: block;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -276,10 +329,11 @@
   color: var(--accent);
 }
 .task-copy p {
-  margin-top: 3px;
+  white-space: pre-line;
+  margin-top: 4px;
   color: var(--muted);
-  font-size: 14px;
-  line-height: 1.52;
+  font-size: calc(14px + var(--copy-step));
+  line-height: 1.55;
 }
 .task-row.complete .task-title {
   text-decoration: line-through;
@@ -289,8 +343,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-top: 7px;
+  gap: 5px 12px;
+  margin-top: 6px;
   font-size: 12px;
   color: var(--muted);
   font-weight: 650;
@@ -321,6 +375,9 @@
   --key-ink: var(--red);
 }
 .task-meta [class^='kind-'] {
+  background: color-mix(in srgb, var(--key) 11%, var(--paper));
+  border-radius: 7px;
+  padding: 2px 7px;
   color: var(--key-ink);
   font-weight: 750;
 }
@@ -349,20 +406,37 @@
 }
 .due time {
   display: block;
-  font-weight: 800;
-  font-size: 15px;
+  color: var(--text);
+  font-weight: 780;
+  font-size: 14px;
 }
 .due span {
+  display: inline-block;
+  margin-top: 4px;
+  line-height: 1.5;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-weight: 680;
   font-size: 12px;
 }
 .due span:empty {
   display: none;
 }
-.overdue .due {
+.overdue .due span {
   color: var(--red);
+  background: var(--warning-bg);
 }
-.soon .due {
+.soon .due span {
   color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 9%, var(--paper));
+}
+#taskListWrap .task-ops .square:hover {
+  background: var(--pale);
+  color: var(--accent);
+}
+#taskListWrap .task-ops .danger:hover {
+  background: var(--warning-bg);
+  color: var(--red);
 }
 .goal-progress {
   margin-top: 8px;
@@ -373,25 +447,29 @@
 }
 .goal-progress .progress {
   flex: 1;
-  background: #eee8fa;
+  background: var(--lilac);
   height: 7px;
 }
 .goal-progress i {
-  background: #9966df;
+  background: linear-gradient(90deg, #b392ff, #9060e5);
 }
 .goal-progress button {
   padding: 3px 9px;
-  background: #f5edff;
+  background: var(--lilac);
   font-size: 12px;
-  color: #6d3eaf;
+  color: var(--purple);
   border-radius: 8px;
 }
 .goal-progress button:hover {
-  background: #e9d8ff;
+  background: color-mix(in srgb, var(--lilac) 90%, var(--purple));
 }
 #schedule {
   position: sticky;
-  top: 20px;
+  top: 17px;
+  max-height: calc(100dvh - var(--bar) - var(--foot) - 32px);
+  overflow: auto;
+  padding: 0 2px 5px;
+  margin-inline: -2px;
   display: grid;
   gap: 17px;
   min-width: 0;
@@ -400,8 +478,13 @@
 .agenda {
   padding: 17px 19px 18px;
 }
+.calendar {
+  box-shadow: 0 2px 0 var(--line);
+  background: linear-gradient(to bottom, var(--mist), var(--paper) 25%);
+}
 .calendar h2,
 .agenda h2 {
+  color: var(--ink);
   font-size: 17px;
 }
 .calendar .row {
@@ -421,8 +504,8 @@
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 5px 3px;
-  margin: 12px 0 15px;
+  gap: 4px 3px;
+  margin: 14px 0;
   text-align: center;
 }
 .month-grid > span {
@@ -453,7 +536,11 @@
   background: var(--pale);
 }
 .month-grid button[aria-current] {
-  border-color: var(--tint);
+  border-color: var(--bright);
+  font-weight: 830;
+}
+.month-grid button:focus-visible {
+  outline-offset: -2px;
 }
 .month-grid button[aria-pressed='true'] {
   color: white;
@@ -478,14 +565,16 @@
   height: 5px;
 }
 .month-grid button[aria-pressed='true'] i {
-  background: #fff;
+  background: white;
 }
 .calendar-key {
   padding-top: 13px;
   border-top: 1px solid var(--line);
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .calendar-key span {
   white-space: nowrap;
@@ -553,15 +642,50 @@
   margin-top: 5px;
 }
 .field input[type='range'] {
-  margin: 12px 0 8px;
+  margin: 8px 0 0;
+}
+@media (forced-colors: none) {
+  #edTaskProg {
+    appearance: none;
+    height: 25px;
+    background: transparent;
+    border-radius: 12px;
+  }
+  #edTaskProg::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 8px;
+    background: linear-gradient(to right, var(--bright) var(--amount), var(--tint) var(--amount));
+  }
+  #edTaskProg::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 3px solid var(--control);
+    background: var(--primary);
+    margin-top: -6px;
+    box-shadow:
+      0 1px 3px #15274338,
+      0 0 0 1px var(--primary);
+  }
 }
 .date-chips {
-  gap: 0;
+  gap: 6px;
   margin-top: -9px;
   flex-wrap: wrap;
 }
 .date-chips .btn {
   color: var(--accent);
+  background: var(--mist);
+  min-height: 32px;
+}
+.date-chips .btn[aria-pressed='true'] {
+  background: var(--pale);
+  border-color: var(--bright);
+}
+.date-chips .btn[data-shift=''] {
+  color: var(--muted);
+  background: transparent;
 }
 #goalFields {
   display: grid;
@@ -621,8 +745,38 @@
   .task-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+  #calendarToggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--accent);
+    background: var(--control);
+    border: 1px solid var(--tint);
+    border-radius: 10px;
+    font-weight: 720;
+    padding: 3px 8px;
+    min-height: 29px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #calendarToggle .icon {
+    width: 14px;
+    height: 14px;
+  }
+  #calendarToggle[aria-expanded='true'] .icon {
+    transform: rotate(180deg);
+  }
+  #closePlanner {
+    display: inline-flex;
+  }
+  .task-sheet:has(#calendarToggle[aria-expanded='false']) #schedule {
+    display: none;
+  }
   #schedule {
+    grid-row: 1;
     position: static;
+    overflow: visible;
+    max-height: none;
     grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr);
     align-items: start;
   }
@@ -632,6 +786,9 @@
   .quick-line {
     flex-wrap: wrap;
     gap: 10px;
+  }
+  .task-entry kbd {
+    display: none;
   }
   .task-entry {
     flex-basis: 100%;
@@ -687,10 +844,10 @@
     height: 31px;
   }
   .task-title {
-    font-size: 15px;
+    font-size: calc(15px + var(--copy-step));
   }
   .task-copy p {
-    font-size: 13px;
+    font-size: calc(13px + var(--copy-step));
   }
   #taskPreview {
     flex-wrap: wrap;
@@ -739,7 +896,11 @@
 }
 @media (max-width: 540px) {
   .task-sheet .scene {
-    width: 99px;
+    width: clamp(130px, 38%, 170px);
+    height: 83px;
+  }
+  #taskDate {
+    gap: 5px;
   }
   .task-sheet .kicker {
     font-size: 11px;
@@ -772,6 +933,9 @@
   }
   #taskToolbarWrap .segment button {
     padding-inline: 7px;
+  }
+  #taskPreview .icon {
+    flex: none;
   }
   #taskPreview .btn {
     font-size: 12px;
@@ -822,7 +986,7 @@
   }
   .task-row {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .task-right {
     grid-column: 2;
@@ -833,6 +997,70 @@
   }
   .task-right .due {
     display: flex;
+    flex-wrap: wrap;
+    gap: 3px 7px;
+    flex-direction: row;
+  }
+}
+
+:root[data-night] .kind-todo {
+  --key-ink: #98c4ff;
+  --key: #699dff;
+}
+:root[data-night] .kind-event {
+  --key-ink: #ffc184;
+}
+:root[data-night] .kind-goal {
+  --key-ink: #d5b8ff;
+  --key: #b080fa;
+}
+:root[data-night] .task-row:not(.overdue) .tickbox:not([aria-checked='true']) {
+  border-color: #819cbd;
+}
+
+:root[data-night] .overdue .tickbox {
+  border-color: color-mix(in srgb, var(--red) 75%, var(--paper));
+}
+@media (max-height: 760px) {
+  #taskEditor {
+    gap: 10px;
+  }
+  #taskEditor .editor-grid {
+    gap: 10px;
+  }
+  #goalFields {
+    padding: 12px;
+    gap: 8px;
+  }
+  #taskEditor #edTaskNotes {
+    min-height: 55px;
+  }
+}
+@media (max-width: 360px) {
+  .task-sheet .kicker {
+    gap: 5px;
+    max-width: calc(100% - 72px);
+  }
+  #calendarToggle {
+    font-size: 0;
+    gap: 0;
+    padding: 3px 6px;
+  }
+  .task-sheet .hero h1 {
+    font-size: 22px;
+  }
+  .calendar h2 {
+    font-size: 15px;
+  }
+  .calendar .square {
+    width: 25px;
+  }
+  .calendar-key {
     gap: 6px;
+    font-size: 11px;
+  }
+  .calendar-key span {
+    gap: 4px;
+    font-size: 11px;
   }
 }

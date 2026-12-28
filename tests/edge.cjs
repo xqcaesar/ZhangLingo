@@ -7,6 +7,8 @@ const path = require('node:path');
 const { chromium } = require('playwright-core');
 
 const layouts = process.argv.includes('--layouts');
+const dark = process.argv.includes('--dark');
+const large = process.argv.includes('--large');
 const screenshots = process.env.ZHANGLINGO_PREVIEWS;
 const pages = {
   map: '.report',
@@ -50,14 +52,18 @@ async function openFixture() {
   }
 }
 
-async function newPage(browser, origin, software = false, hash = '') {
+async function newPage(browser, origin, software = false, hash = '', options = {}) {
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
     locale: 'zh-CN',
     reducedMotion: 'no-preference',
+    ...options,
   });
   page.setDefaultTimeout(8000);
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (request.url() === origin + '/api/window/icon') errors.push('Ordinary tab requested a native app icon');
+  });
   page.on('response', (response) => {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url());
   });
@@ -78,7 +84,10 @@ async function newPage(browser, origin, software = false, hash = '') {
     window.earthFrames = 0;
     const clear = CanvasRenderingContext2D.prototype.clearRect;
     CanvasRenderingContext2D.prototype.clearRect = function (...args) {
-      if (this.canvas.id === 'earth') window.earthFrames++;
+      if (this.canvas.id === 'earth') {
+        window.earthFrames++;
+        window.earthSamples?.push(performance.now());
+      }
       return clear.apply(this, args);
     };
     if (forceCanvas) {
@@ -88,8 +97,17 @@ async function newPage(browser, origin, software = false, hash = '') {
       };
     }
   }, software);
+  if (dark || large)
+    await page.addInitScript(
+      (preference) => {
+        if (!localStorage.getItem('zhanglingo.appearance'))
+          localStorage.setItem('zhanglingo.appearance', JSON.stringify(preference));
+      },
+      { mode: dark ? 'dark' : 'light', size: large ? 'large' : 'standard' },
+    );
   if (layouts) await page.addInitScript({ path: require.resolve('axe-core/axe.min.js') });
   await page.goto(origin + hash);
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-night')), dark);
   if (!hash) {
     await page.waitForSelector('.report');
     await page.waitForSelector('#surface[data-renderer]');
@@ -154,6 +172,12 @@ async function scanLayouts(page) {
       await navigate(page, name);
       await page.evaluate(() => document.fonts.ready);
       await accessibility(page, lang + '-' + name);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await accessibility(page, lang + '-compact-' + name);
+      if (name === 'map') {
+        await page.setViewportSize({ width: 320, height: 390 });
+        await accessibility(page, lang + '-short-map');
+      }
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         const result = await page.evaluate(() => {
@@ -168,17 +192,139 @@ async function scanLayouts(page) {
             tools = box('#tools');
           if (last.right > innerWidth || (last.right > tools.x && last.top < tools.bottom - 3))
             problems.push('navigation collides');
+          if (document.body.dataset.theme === 'map') {
+            const stage = box('#stage');
+            const guide = box('#guide .mascot');
+            if (guide.width && (guide.bottom > stage.bottom + 1 || guide.left < stage.left - 1))
+              problems.push('guide clipped');
+            const ticker = document.querySelector('#ticker');
+            if (ticker.offsetWidth && ticker.scrollWidth > ticker.clientWidth + 2) problems.push('ticker clipped');
+          }
+          const caption = document.querySelector('.hero-copy');
+          const mascot = document.querySelector('.hero .scene .mascot');
+          if (caption && mascot?.offsetWidth) {
+            const actor = mascot.getBoundingClientRect();
+            const nodes = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            for (let text = nodes.nextNode(); text; text = nodes.nextNode()) {
+              if (!text.data.trim()) continue;
+              range.selectNodeContents(text);
+              if (
+                [...range.getClientRects()].some(
+                  (r) =>
+                    r.width &&
+                    r.height &&
+                    r.right > actor.left + 5 &&
+                    r.left < actor.right - 5 &&
+                    r.top < actor.bottom - 5 &&
+                    r.bottom > actor.top + 5,
+                )
+              ) {
+                problems.push('mascot overlaps ' + text.data.trim().slice(0, 24));
+                break;
+              }
+            }
+          }
           return problems;
         });
         if (result.length) errors.push([lang, name, width, height, result]);
       }
     }
-    console.log(lang, sizes.length * 6, 'layout checks and 6 accessibility scans');
+    console.log(lang, sizes.length * 6, 'layout checks and 13 accessibility scans');
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.click('[data-lang=bi]');
   await navigate(page, 'map');
+}
+
+async function appearanceAndContents(browser, origin) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    locale: 'zh-CN',
+    reducedMotion: 'reduce',
+  });
+  try {
+    const a = await newPage(context, origin, false, '#brief');
+    const b = await newPage(context, origin, false, '#tasks');
+    const draft = '保存我的输入';
+    await b.fill('#taskNewTitle', draft);
+    await a.waitForSelector('.entry');
+    await a.evaluate(() => document.fonts.ready);
+    await a.click('#openContents');
+    await a.waitForSelector('#dialog [data-jump=story-1]');
+    await accessibility(a, 'compact-contents');
+    await a.click('#dialog [data-jump=story-1]');
+    const checkPosition = async () => {
+      await a.waitForFunction(
+        () => document.querySelector('#contentsList [aria-current=location]')?.dataset.jump === 'story-1',
+      );
+      const box = await a.locator('#story-1').boundingBox();
+      const bar = await a.locator('.toc').boundingBox();
+      assert.ok(
+        box.y >= bar.y + bar.height - 2 && box.y < 360,
+        'Sticky reader obscures article ' + JSON.stringify({ box, bar }),
+      );
+    };
+    await checkPosition();
+    await snapshot(a, 'compact-reader');
+    await a.click('.toc [data-reading]');
+    await snapshot(a, 'reading-settings');
+    await accessibility(a, 'reading-settings');
+    const size = () =>
+      a.locator('.overview .story-text').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    await a.click('button[data-size=standard]');
+    const initial = await size();
+    await a.click('button[data-size=large]');
+    assert.equal(await size(), initial + 4);
+    const applied = await action(a, 'preferences', () => a.click('button[data-mode=dark]'));
+    assert.equal(applied.options.appearance, 'dark');
+    await b.waitForSelector('html[data-night][data-size=large]');
+    const daylight = await action(a, 'preferences', () => a.click('button[data-mode=light]'));
+    assert.equal(daylight.options.appearance, 'light');
+    await b.waitForSelector('html:not([data-night])[data-size=large]');
+    await a.emulateMedia({ colorScheme: 'dark' });
+    const follows = await action(a, 'preferences', () => a.click('button[data-mode=auto]'));
+    assert.equal(follows.options.appearance, 'auto');
+    await a.waitForSelector('html[data-night]');
+    await a.emulateMedia({ colorScheme: 'light' });
+    await a.waitForSelector('html:not([data-night])');
+    const mode = dark ? 'dark' : 'light';
+    const persisted = await action(a, 'preferences', () => a.click('button[data-mode=' + mode + ']'));
+    assert.equal(persisted.options.appearance, mode);
+    await a.keyboard.press('Escape');
+    await checkPosition();
+    await a.click('[data-lang=en]');
+    await checkPosition();
+    await a.click('[data-lang=bi]');
+    await checkPosition();
+    await a.click('.toc [data-jump=top]');
+    assert.equal(await a.evaluate(() => document.activeElement.id), 'edDate');
+    assert.equal(await b.inputValue('#taskNewTitle'), draft);
+    await b.fill('#taskNewTitle', '');
+    await b.click('#calendarToggle');
+    await snapshot(b, 'compact-calendar');
+    await accessibility(b, 'compact-calendar');
+    const focusDay = () => b.evaluate(() => document.activeElement.dataset.day);
+    const today = await focusDay();
+    assert.match(today, /^\d{4}-\d\d-\d\d$/);
+    await b.keyboard.press('ArrowRight');
+    const next = await focusDay();
+    assert.equal(Date.parse(next) - Date.parse(today), 86400000);
+    await b.keyboard.press('PageDown');
+    assert.notEqual((await focusDay()).slice(0, 7), next.slice(0, 7));
+    await b.keyboard.press('Enter');
+    await b.waitForSelector('#clearDay');
+    assert.equal(await b.getAttribute('#calendarToggle', 'aria-expanded'), 'false');
+    await b.click('#clearDay');
+    await b.reload();
+    await b.waitForSelector('#taskNewTitle');
+    assert.equal(await b.getAttribute('html', 'data-size'), 'large');
+    assert.equal(await b.evaluate(() => document.documentElement.hasAttribute('data-night')), dark);
+    console.log('Reading position, mobile contents and calendar, font size, OS theme and window sync OK');
+  } finally {
+    await context.close();
+  }
 }
 
 async function mapAndReading(p) {
@@ -199,7 +345,13 @@ async function mapAndReading(p) {
   await p.keyboard.press('Escape');
   await click('#options');
   await p.waitForSelector('#autoStart');
+  await snapshot(p, 'preferences');
   await accessibility(p, 'preferences');
+  if (layouts) {
+    await p.setViewportSize({ width: 320, height: 570 });
+    await accessibility(p, 'compact-preferences');
+    await p.setViewportSize({ width: 1440, height: 900 });
+  }
   await p.keyboard.press('Escape');
   await click('#quitBtn');
   assert.equal(await p.evaluate(() => document.activeElement.id), 'cancelQuit');
@@ -218,9 +370,28 @@ async function mapAndReading(p) {
   assert.equal(await p.locator('.report').count(), 1);
   await click('.report [data-story]');
   await p.waitForSelector('#storyTitle');
+  await snapshot(p, 'story');
   await click('#detail [data-save]');
   await p.waitForSelector('#detail [data-save][aria-pressed="true"]');
   await accessibility(p, 'story');
+  if (layouts) {
+    for (const width of [320, 390, 768, 851, 1050]) {
+      await p.setViewportSize({ width, height: 660 });
+      assert.ok(
+        await p.locator('#detail').evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
+        'Article overflow at ' + width,
+      );
+      if (width <= 800) {
+        assert.equal(
+          await p.locator('#stage').evaluate((el) => el.clientHeight),
+          0,
+          'Collapsed globe intercepts search result',
+        );
+      }
+      if (width === 320) await accessibility(p, 'compact-story');
+    }
+    await p.setViewportSize({ width: 1440, height: 900 });
+  }
   await click('#back');
   await p.keyboard.press('Escape');
   await click('[data-scope=hot]');
@@ -301,11 +472,18 @@ async function words(p) {
   await card.locator('[data-expand]').click();
   assert.ok(await card.locator('.word-notes').isVisible());
   await p.click('#toggleFlash');
+  await snapshot(p, 'flash-front');
+  await accessibility(p, 'flash-front');
   await p.keyboard.press('Space');
   await p.waitForSelector('#flashCard3d.flipped');
   await accessibility(p, 'flash');
   assert.ok(await p.locator('.flash-front').evaluate((el) => el.inert));
   await snapshot(p, 'flash');
+  await p.setViewportSize({ width: 320, height: 390 });
+  await p.waitForSelector('#flashMore');
+  await p.click('#flashMore');
+  assert.ok(await p.locator('.flash-back').evaluate((el) => el.scrollTop > 0 && document.activeElement === el));
+  await p.setViewportSize({ width: 1440, height: 900 });
   await p.keyboard.press('ArrowRight');
   assert.notEqual(await p.textContent('.flash-front strong'), word);
   await p.keyboard.press('ArrowLeft');
@@ -431,12 +609,35 @@ async function time(p) {
   assert.equal(await p.locator('.heatmap button').count(), 31);
   assert.equal(await p.locator('.bar-slot').count(), 7);
   await snapshot(p, 'time');
+  const first = p.locator('.cat-legend [data-cat]').first();
+  await first.focus();
+  const category = await first.getAttribute('data-cat');
+  assert.equal(await p.innerText('.ring-title b'), await first.getAttribute('data-value'));
+  assert.equal(await p.locator('.ring [data-slice].highlight').getAttribute('data-slice'), category);
+  await p.locator('.heatmap [tabindex="0"]').focus();
+  await p.keyboard.press('Home');
+  const focusDate = () => p.evaluate(() => document.activeElement.dataset.stDate);
+  assert.equal(await focusDate(), await p.locator('.heatmap button').first().getAttribute('data-st-date'));
+  await p.keyboard.press('End');
+  const end = await focusDate();
+  assert.equal(end, await p.locator('.heatmap button').last().getAttribute('data-st-date'));
+  await p.keyboard.press('ArrowLeft');
+  assert.equal(Date.parse(end) - Date.parse(await focusDate()), 86400000);
+
   await p.click('[data-range="14"]');
   assert.equal(await p.locator('.bar-slot').count(), 14);
   await p.click('[data-radial=hourly]');
   assert.equal(await p.locator('.dial [data-hint]').count(), 24);
   await snapshot(p, 'hourly');
   await accessibility(p, 'hourly');
+  await p.locator('.dial [tabindex="0"]').focus();
+  await p.keyboard.press('Home');
+  await p.keyboard.press('ArrowRight');
+  const hour = p.locator('.dial [data-point]').nth(1);
+  assert.equal(await hour.getAttribute('tabindex'), '0');
+  assert.equal(await p.innerText('.ring-title b'), await hour.getAttribute('data-value'));
+  assert.equal(await p.locator('.dial [tabindex="0"]').count(), 1);
+
   await p.locator('.heatmap button').first().click();
   await p.waitForSelector('#timeSession[hidden]', { state: 'attached' });
   const historyDate = await p.inputValue('#stDateSel');
@@ -550,8 +751,29 @@ async function run() {
         '--enable-unsafe-swiftshader',
       ],
     });
+    if (process.argv.includes('--memory')) {
+      await require('./interaction-memory.cjs')(browser, fixture.origin);
+      return;
+    }
+    if (process.argv.includes('--interactions')) {
+      await require('./interactions.cjs')((hash, options) =>
+        newPage(browser, fixture.origin, false, hash, options),
+      );
+      assert.deepEqual(errors, []);
+      return;
+    }
+    if (process.argv.includes('--startup')) {
+      await require('./startup.cjs')(browser, fixture.origin);
+      return;
+    }
+    if (process.argv.includes('--motion')) {
+      await require('./motion.cjs')((software, options) => newPage(browser, fixture.origin, software, '', options));
+      assert.deepEqual(errors, []);
+      return;
+    }
     const p = await newPage(browser, fixture.origin);
     if (layouts) await scanLayouts(p);
+    await appearanceAndContents(browser, fixture.origin);
     await mapAndReading(p);
     await words(p);
     await tasks(p);

@@ -6,6 +6,7 @@ import {
   icon,
   btn,
   scene,
+  setText,
   options,
   picked,
   checked,
@@ -20,10 +21,11 @@ import {
   errorView,
 } from './ui.js';
 import { mutate } from './sync.js';
+import { arrive, closeGap, cutWord, finishCut, pop, revealRows } from './motion.js';
 import { mastered, markWord } from './glossary.js';
 import { playSfx } from './effects.js';
 import { stopSpeech } from './speech.js';
-import { levels, domains, wordCard, studyCard } from './wordCards.js';
+import { levels, domains, wordCard, studyCard, subjectArt, updateKnowledge, notes } from './wordCards.js';
 import { wordSettings, modes } from './wordSettings.js';
 
 const expanded = new Set();
@@ -61,22 +63,35 @@ function list() {
   if (tab === 'papers') rows.sort((a, b) => String(b.addedDate).localeCompare(String(a.addedDate)));
   return rows;
 }
+const totalText = (count) => tr('累计熟记 ' + count + ' 词', count + ' known');
+const refillText = (count) => tr('补入 ' + count + ' 个新词', 'Refill ' + count);
+const progressScale = (d) => d.dailyCleared / Math.max(1, d.daily.length) + ' 1';
+function updateProgress() {
+  const d = state.vocab;
+  const refill = $('vocabRefill');
+  if (refill) {
+    refill.hidden = !d.dailyCleared;
+    const text = refillText(d.dailyCleared);
+    if (refill.lastChild.textContent !== text) refill.lastChild.textContent = text;
+  }
+  $('wordHero').querySelector('.progress i').style.scale = progressScale(d);
+  setText('setCount', d.dailyCleared + ' / ' + d.daily.length);
+  setText('knownCount', totalText(d.masteredCount));
+}
 function hero() {
   const { date, batchIndex, profile, masteredCount, stream, daily, dailyCleared } = state.vocab;
   const mode = modes().find(([k]) => k === profile.mode)?.[1] || '';
-  const progress = (dailyCleared * 100) / Math.max(1, daily.length);
-  const total = tr('累计熟记 ' + masteredCount + ' 词', masteredCount + ' known');
   const fresh = stream.todayStreamed ? tr('今日采词 +', 'New today +') + stream.todayStreamed : '';
   return `<div class="hero-copy">
       <div class="kicker">${icon('GraduationCap')}${esc(dateLabel(date, false, true))} · ${tr('第 ' + batchIndex + ' 组', 'Set ' + batchIndex)}</div>
       <div class="word-heading row"><h1>${tr('科研词本', 'Research words')}</h1>
         ${btn(mode, 'SlidersHorizontal', `id="vocabCfgBtn" ${label(mode + ' · ' + tr('难度与采词设置', 'Difficulty and paper settings'))}`, 'mini')}</div>
-      <div class="word-progress row"><div class="progress"><i style="width:${progress}%"></i></div>
-        <span>${tr('本组熟记 ', 'This set ')}<b>${dailyCleared} / ${daily.length}</b></span>
-        <span>${total}</span>${fresh ? `<span>${fresh}</span>` : ''}</div>
+      <div class="word-progress row"><div class="progress"><i style="scale:${progressScale(state.vocab)}"></i></div>
+        <span>${tr('本组熟记 ', 'This set ')}<b id="setCount">${dailyCleared} / ${daily.length}</b></span>
+        <span id="knownCount">${totalText(masteredCount)}</span>${fresh ? `<span>${fresh}</span>` : ''}</div>
       <div class="actions">
         ${btn(tr('闪卡练习', 'Flashcards'), 'Layers2', 'id="toggleFlash"', 'main')}
-        ${tab === 'daily' && dailyCleared ? btn(tr('补入 ' + dailyCleared + ' 个新词', 'Refill ' + dailyCleared), 'Plus', `id="vocabRefill" ${mixing ? 'disabled' : ''}`, 'refill') : ''}
+        ${tab === 'daily' ? btn(refillText(dailyCleared), 'Plus', `id="vocabRefill" ${dailyCleared ? '' : 'hidden'} ${mixing ? 'disabled' : ''}`, 'refill') : ''}
         ${tab === 'daily' ? btn(tr('换一组', 'New set'), 'RefreshCw', `id="vocabNext" ${mixing ? 'disabled' : ''}`, 'text') : ''}
       </div></div>${scene('words')}`;
 }
@@ -114,12 +129,12 @@ function filters() {
 }
 function emptyList() {
   if (practicing)
-    return blank(
-      tr('当前词表没有待练习的词', 'No cards left in this list'),
-      tr('闪卡只展示尚未熟记的词。', 'Flashcards only include terms you haven’t marked as known.'),
-      btn(tr('回到词表', 'Back to list'), 'List', 'id="toggleFlash"', 'main'),
-      'BookOpen',
-    );
+    return `<div class="study-done surface blank">
+      ${subjectArt('complete')}
+      <h1>${tr('当前词表没有待练习的词', 'No cards left in this list')}</h1>
+      <p>${tr('闪卡只展示尚未熟记的词，回到词表可以复习或补入新词。', 'Flashcards only include new terms. Return to the list to review or refill.')}</p>
+      ${btn(tr('回到词表', 'Back to list'), 'List', 'id="toggleFlash"', 'main')}
+    </div>`;
   if (tab === 'daily' && !state.vocab.daily.length)
     return blank(
       tr('当前范围的词已学完', 'No new words in this selection'),
@@ -137,6 +152,10 @@ function emptyList() {
     'TextSearch',
   );
 }
+function moreText(count) {
+  const more = Math.min(24, count - limit);
+  return tr('再看 ' + more + ' 词', 'Load ' + more + ' more');
+}
 function renderCards(rows = list()) {
   const root = $('vocabResultsWrap');
   if (!root) return;
@@ -147,48 +166,92 @@ function renderCards(rows = list()) {
   }
   const cards = rows
     .slice(0, limit)
-    .map((w, i) => wordCard(w, i, expanded.has(w.term)))
+    .map((w) => wordCard(w, expanded.has(w.term)))
     .join('');
-  const more =
-    rows.length > limit
-      ? btn(
-          tr('再看 ' + Math.min(24, rows.length - limit) + ' 词', 'Load more'),
-          'ChevronDown',
-          'id="moreWords"',
-          'text',
-        )
-      : '';
+  const more = rows.length > limit ? btn(moreText(rows.length), 'ChevronDown', 'id="moreWords"', 'text') : '';
   replace(root, `<div class="word-grid">${cards}</div>${more}`);
 }
+// For a single filtered removal, leave neighbouring cards, open examples
+// and scroll anchors intact. A concurrent edit can require a full refresh.
+function retireCard(card) {
+  const rows = list();
+  const grid = card.parentElement;
+  const remaining = [...grid.children].filter((item) => item !== card);
+  const matches = remaining.every((item, i) => item.querySelector('[data-learn]').dataset.learn === rows[i]?.term);
+  if (!rows.length || !matches || remaining.length < Math.min(limit, rows.length) - 1) {
+    renderCards(rows);
+    return;
+  }
+  closeGap(card);
+  card.remove();
+  const extra = rows[remaining.length];
+  if (extra && remaining.length < limit) {
+    grid.insertAdjacentHTML('beforeend', wordCard(extra, expanded.has(extra.term)));
+  }
+  if ($('matchCount')) $('matchCount').textContent = rows.length + tr(' 词', ' terms');
+  if (rows.length <= limit) $('moreWords')?.remove();
+  else if ($('moreWords')) $('moreWords').lastChild.textContent = moreText(rows.length);
+}
+// On small windows keep the controls in place. Show the cue only while
+// a portion of the answer is still below the visible face of the card.
+let stopWatchingCard;
+function clearCardWatcher() {
+  stopWatchingCard?.();
+  stopWatchingCard = null;
+}
+function watchCard() {
+  const back = document.querySelector('.flash-back');
+  const more = $('flashMore');
+  function update() {
+    more.hidden = back.scrollHeight - back.clientHeight - back.scrollTop < 2;
+  }
+  const resize = new ResizeObserver(update);
+  resize.observe(back);
+  for (const block of back.children) resize.observe(block);
+  back.addEventListener('scroll', update, { passive: true });
+  return () => {
+    resize.disconnect();
+    back.removeEventListener('scroll', update);
+  };
+}
 function renderPractice() {
+  clearCardWatcher();
   const deck = list();
   if (!deck.length) {
-    replace($('reading'), `<div class="sheet">${emptyList()}</div>`);
+    replace($('reading'), `<div class="sheet study">${emptyList()}</div>`);
     return;
   }
   const current = deck.findIndex((w) => w.term === term);
   index = current < 0 ? (index + deck.length) % deck.length : current;
   const word = deck[index];
-  if (word.term !== term) flipped = false;
+  if (word.term !== term) {
+    flipped = false;
+    $('reading').scrollTop = 0;
+  }
   term = word.term;
   replace($('reading'), studyCard(word, index, deck.length, flipped));
+  stopWatchingCard = watchCard();
 }
 function move(delta) {
+  if ($('studyDeck')?.classList.contains('leaving')) return;
   stopSpeech();
   term = '';
   index += delta;
   renderPractice();
+  arrive(document.querySelector('.flash-stage'), delta);
   playSfx('flip');
 }
 function flip() {
   const target = $('flashCard3d');
-  if (!target) return;
+  if (!target || $('studyDeck')?.classList.contains('leaving')) return;
   flipped = !flipped;
   const focus = target.contains(document.activeElement);
   target.classList.toggle('flipped', flipped);
+  target.querySelector(flipped ? '.flash-back' : '.flash-front').scrollTop = 0;
   target.querySelector('.flash-front').inert = flipped;
   target.querySelector('.flash-back').inert = !flipped;
-  if (focus) target.querySelector(flipped ? '[data-flip]' : '.flash-front').focus({ preventScroll: true });
+  if (focus || document.activeElement === $('studyDeck'))
+    target.querySelector(flipped ? '.flash-back' : '.flash-front').focus({ preventScroll: true });
   playSfx('flip');
 }
 function draw(rebuild = false) {
@@ -227,6 +290,7 @@ function changeTab(key) {
   index = 0;
   flipped = false;
   draw(true);
+  revealRows(document.querySelector('.word-grid'));
   document.querySelector(`[data-vtab="${tab}"]`)?.focus({ preventScroll: true });
 }
 async function mixSet(operation) {
@@ -282,6 +346,7 @@ function reset() {
   draw(true);
 }
 function practice(on) {
+  if (!on) clearCardWatcher();
   stopSpeech();
   practicing = on;
   index = 0;
@@ -289,9 +354,11 @@ function practice(on) {
   flipped = false;
   draw(true);
   $('reading').scrollTop = 0;
+  if (on) arrive(document.querySelector('.flash-stage,.study-done'));
   $(on && $('studyDeck') ? 'studyDeck' : 'toggleFlash')?.focus({ preventScroll: true });
 }
 function learn(word) {
+  if ($('studyDeck')?.classList.contains('leaving')) return;
   if (practicing) stopSpeech();
   markWord(word, !mastered(word));
 }
@@ -302,23 +369,37 @@ function onClick(el, e) {
     return;
   }
   if (d.learn) {
+    if (el.closest('.leaving')) return;
+    if (unknownOnly && !practicing) finishCut();
     learn(d.learn);
     return;
   }
   if (d.expand) {
-    if (expanded.has(d.expand)) expanded.delete(d.expand);
-    else expanded.add(d.expand);
-    renderCards();
+    const word = state.vocab.all.find((w) => w.term === d.expand);
+    const target = $(el.getAttribute('aria-controls'));
+    if (!target || !word) return;
+    const open = !expanded.has(d.expand);
+    if (open) expanded.add(d.expand);
+    else expanded.delete(d.expand);
+    el.setAttribute('aria-expanded', String(open));
+    target.hidden = !open;
+    target.innerHTML = open ? notes(word) : '';
     return;
   }
   if (el.closest('#flashCard3d') && !e.target.closest('a,[data-say]')) {
-    flip();
+    if (window.getSelection()?.isCollapsed !== false || e.target.closest('button')) flip();
     return;
   }
   switch (el.id) {
     case 'toggleFlash':
       practice(!practicing);
       break;
+    case 'flashMore': {
+      const back = document.querySelector('.flash-back');
+      back.focus({ preventScroll: true });
+      back.scrollTop += back.clientHeight * 0.78;
+      break;
+    }
     case 'flashPrev':
     case 'flashNext':
       move(el.id === 'flashPrev' ? -1 : 1);
@@ -380,26 +461,84 @@ function shortcuts(e) {
   } else return;
   e.preventDefault();
 }
+// Keep a small snapshot, not the full lexicon from the last response.
+function structure(d) {
+  return (
+    d &&
+    JSON.stringify([
+      d.date,
+      d.batchIndex,
+      d.lexiconVersion ?? d.daily,
+      d.config,
+      d.profile.mode,
+      d.totalCount,
+      d.stream.lastStreamAt,
+    ])
+  );
+}
+function updateMastery(root, change, signal) {
+  finishCut();
+  const button = change && root.querySelector(`[data-learn="${CSS.escape(change.term)}"]`);
+  if (!practicing && $('wordHero')) updateProgress();
+  if (!practicing && !unknownOnly && $('vocabResultsWrap')) {
+    const known = new Set(state.vocab.mastered);
+    for (const toggle of root.querySelectorAll('.word [data-learn]')) {
+      const done = known.has(toggle.dataset.learn);
+      if (done !== (toggle.getAttribute('aria-pressed') === 'true')) updateKnowledge(toggle, done);
+    }
+    if (button) {
+      const title = button.closest('.word').querySelector('.word-term');
+      if (change.mastered) {
+        cutWord(title);
+        pop(button.firstElementChild);
+      } else arrive(title);
+    }
+    return;
+  }
+  if (!button || !change.mastered) {
+    draw();
+    return;
+  }
+  const card = button.closest('.word,#studyDeck');
+  const heading = card.querySelector(
+    practicing ? (flipped ? '.flash-head h2 > span' : '.flash-front strong') : '.word-term',
+  );
+  const position = practicing ? 0 : [...card.parentElement.children].indexOf(card);
+  const next = () => {
+    if (signal.aborted || !visible() || !card.isConnected) return;
+    const restoreFocus = card.contains(document.activeElement);
+    if (practicing) renderPractice();
+    else retireCard(card);
+    const showing = root.querySelectorAll('.word');
+    const successor = showing[Math.min(position, showing.length - 1)];
+    const focus = practicing
+      ? $('studyDeck') || $('toggleFlash')
+      : successor?.querySelector('[data-learn]') || $('clearWords');
+    if (restoreFocus) focus?.focus({ preventScroll: true });
+    if (practicing) arrive(root.querySelector('.flash-stage,.study-done'));
+    else if (!successor) arrive(root.querySelector('.blank'));
+  };
+  if (!cutWord(heading, card, next)) next();
+}
 export function wordsView(signal) {
   const root = $('reading');
   draw(true);
-  let previous = state.vocab;
+  let shape = structure(state.vocab);
+  let previous = state.vocab?.mastered;
   listen(
     'vocab',
-    () => {
+    (action) => {
       const d = state.vocab;
-      if (
-        previous &&
-        d.date === previous.date &&
-        d.batchIndex === previous.batchIndex &&
-        d.totalCount === previous.totalCount &&
-        d.stream.lastStreamAt === previous.stream.lastStreamAt &&
-        JSON.stringify([d.mastered, d.config, d.daily]) ===
-          JSON.stringify([previous.mastered, previous.config, previous.daily])
-      )
+      const updated = structure(d);
+      const rebuild = updated !== shape;
+      shape = updated;
+      if (!rebuild && previous.length === d.mastered.length && previous.every((term, i) => term === d.mastered[i]))
         return;
-      previous = d;
-      draw();
+      previous = d.mastered;
+      const change =
+        action?.path === 'vocab/master' && mastered(action.body.term) === action.body.mastered ? action.body : null;
+      if (rebuild) draw();
+      else updateMastery(root, change, signal);
     },
     signal,
   );
@@ -436,6 +575,7 @@ export function wordsView(signal) {
   signal.addEventListener(
     'abort',
     () => {
+      clearCardWatcher();
       if (state.page !== 'words') {
         practicing = false;
         term = '';

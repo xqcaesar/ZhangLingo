@@ -32,6 +32,7 @@ class Notices:
             "duration": duration,
             "sound": prefs.get("sfx", True),
             "lang": prefs.get("langMode", "bi"),
+            "appearance": prefs.get("appearance", "light"),
         }
         try:
             tray = self.tray()

@@ -70,7 +70,7 @@ export function link(url, text, cls = 'link') {
   return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(text)}${icon('ArrowUpRight')}</a>`;
 }
 export const mascot = (page) =>
-  `<img class="mascot" src="/static/art/mascot-${page === 'map' ? 'brand' : page}.svg" alt="" draggable="false">`;
+  `<i class="mascot" data-actor="${esc(page)}" aria-hidden="true"><img src="/static/art/crew.webp" alt="" draggable="false"></i>`;
 export const scene = (page) => `<div class="scene" aria-hidden="true">${mascot(page)}</div>`;
 export const blank = (heading, hint = '', action = '', img = 'Inbox') =>
   `<div class="blank">${icon(img)}<h2>${esc(heading)}</h2>${hint ? `<p>${esc(hint)}</p>` : ''}${action}</div>`;
@@ -107,24 +107,30 @@ export function replace(root, html) {
     if (start != null && next?.setSelectionRange) next.setSelectionRange(start, end);
   }
 }
+let described;
 export function showTip(anchor, html, point) {
+  if (described !== anchor) {
+    hideTip();
+    if (!anchor.hasAttribute('aria-describedby')) {
+      described = anchor;
+      anchor.setAttribute('aria-describedby', 'tip');
+    }
+  }
   const tip = $('tip');
   if (tip.innerHTML !== html) tip.innerHTML = html;
   tip.hidden = false;
-  const rect = anchor.getBoundingClientRect();
+  const rect = point ? null : anchor.getBoundingClientRect();
   const x = point ? point.x : rect.left + rect.width / 2;
   const y = point ? point.y : rect.top;
-  tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, x - tip.offsetWidth / 2)) + 'px';
-  tip.style.top =
-    Math.max(
-      8,
-      Math.min(
-        innerHeight - tip.offsetHeight - 8,
-        y > tip.offsetHeight + 14 ? y - tip.offsetHeight - 12 : (point ? point.y : rect.bottom) + 14,
-      ),
-    ) + 'px';
+  const width = tip.offsetWidth,
+    height = tip.offsetHeight;
+  const top = y > height + 14 ? y - height - 12 : (point ? point.y : rect.bottom) + 14;
+  tip.style.left = Math.max(8, Math.min(innerWidth - width - 8, x - width / 2)) + 'px';
+  tip.style.top = Math.max(8, Math.min(innerHeight - height - 8, top)) + 'px';
 }
 export function hideTip() {
+  if (described?.getAttribute('aria-describedby') === 'tip') described.removeAttribute('aria-describedby');
+  described = null;
   $('tip').hidden = true;
 }
 export function hideToast() {
