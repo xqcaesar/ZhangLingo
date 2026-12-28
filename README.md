@@ -3,6 +3,7 @@
   <h1>ZhangLingo</h1>
   <p><strong>Windows 本地工作台 · 双语阅读、科研英语、日程与轻时统计</strong></p>
   <p>v16.1 · 明亮、夜间与跟随系统</p>
+  <p><a href="https://github.com/xqcaesar/ZhangLingo/releases/latest"><strong>⬇ 下载 Windows 便携版</strong></a> · 解压即用</p>
   <p>
     <img src="https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6?style=flat-square&logo=windows" alt="Windows">
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
@@ -93,7 +94,19 @@
 
 ---
 
-## 快速开始（Windows 10 / 11）
+## 下载使用（Windows 10 / 11，x64）
+
+**[下载 Windows 便携版 · v16.1](https://github.com/xqcaesar/ZhangLingo/releases/download/v16.1/ZhangLingo-v16.1-windows-x64.zip)**　[查看最新发布和校验值](https://github.com/xqcaesar/ZhangLingo/releases/latest)
+
+1. 下载约 28 MiB 的 ZIP，完整解压到自己的文档目录等可写位置。
+2. 双击 **`ZhangLingo.exe`**。保留旁边的 `app` 和 `runtime` 文件夹。便携版已带运行环境，无需另装 Python。
+3. 打开「科研词本」试试闪卡。空格翻面，`K` 标记熟记，`Esc` 返回。新闻与论文初次加载需要网络。
+
+关掉窗口后，轻时仍会在本机记录应用使用时长并提供提醒。要停止运行，在系统托盘菜单中点「彻底退出」。便携版的任务、学习和使用记录保存在 `app/data/`。分享给朋友时请发送下载链接，避免把自己使用过的文件夹传出去。
+
+便携版未做商业代码签名，也不带离线机器翻译模型和推理组件。需要自行配置翻译功能或开发环境时，请使用下方的源码版。已有旧版的用户请先彻底退出并备份自己的数据。
+
+## 从源码运行（Windows 10 / 11）
 
 ### 1. 克隆仓库并安装依赖
 
@@ -151,6 +164,16 @@ ZhangLingo/
 ```
 
 ---
+
+## 构建 Windows 便携版
+
+在带有 .NET Framework 4.x 编译器、Git 和 Python 3.14 的 Windows x64 上，从已提交的 Git 仓库根目录执行。
+
+```powershell
+python packaging/portable.py --output "$env:TEMP\ZhangLingo-release"
+```
+
+脚本从当前提交提取程序、静态资源和两份公开词表，使用 [Python 官方嵌入包](https://www.python.org/downloads/release/python-31411/)、[pywin32](https://pypi.org/project/pywin32/312/) 和 [Pillow](https://pypi.org/project/pillow/12.0.0/) 构建。下载项会核对 SHA-256。可使用 `--cache` 指向已下载的依赖归档。第三方许可保留在便携包的 `runtime` 和 `app/static` 中。
 
 ## 测试与维护
 
